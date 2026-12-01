@@ -15,7 +15,7 @@
 
     <properties>
         <!-- The official SDK (MIT). Nobody imports com.stripe outside com.krizaka.payments.stripe (ArchUnit). -->
-        <stripe-java.version>34.1.0</stripe-java.version>
+        <stripe-java.version>34.2.0</stripe-java.version>
         <archunit.version>1.5.1</archunit.version>
     </properties>
 

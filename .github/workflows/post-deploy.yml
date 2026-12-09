@@ -1,6 +1,5 @@
-# On every push to main (the Docs site workflow publishes it), after the docs site is published to GitHub Pages (krizaka-internal#4149): wait until the Pages copy serves this commit (/build.json).
-# java.krizaka.com still points at DigitalOcean, so the request is sent to GitHub's servers with the site's Host header
-# (curl --connect-to, plain HTTP: no certificate exists for the custom domain until the DNS moves). It keeps working after the cut-over.
+# On every push to main (the Docs site workflow publishes it), after the docs site is published to GitHub Pages (krizaka-internal#4149):
+# wait until GitHub's Pages API reports a successful build of this commit. No clear-text request: it works before and after the DNS cut-over.
 name: Post-deploy check
 
 on:
@@ -10,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  pages: read
 
 concurrency:
   group: post-deploy
@@ -22,17 +22,19 @@ jobs:
     timeout-minutes: 15
     env:
       EXPECT: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
     steps:
-      - name: /build.json on Pages equals the commit
+      - name: Pages built the commit
         run: |
           for i in $(seq 1 40); do
-            body=$(curl -fsS --max-time 20 --connect-to java.krizaka.com:80:krizaka.github.io:80 http://java.krizaka.com/build.json || true)
-            if printf '%s' "$body" | grep -q "\"commit\":\"$EXPECT\""; then
-              echo "Pages serves $EXPECT"
+            built=$(gh api "repos/$REPO/pages/builds/latest" --jq '[.status, .commit] | join(" ")' || true)
+            if [ "$built" = "built $EXPECT" ]; then
+              echo "Pages built $EXPECT"
               exit 0
             fi
-            echo "attempt $i: not yet ($body)"
+            echo "attempt $i: not yet ($built)"
             sleep $((i < 10 ? 10 : 20))
           done
-          echo "::error::Pages never served $EXPECT"
+          echo "::error::Pages never built $EXPECT"
           exit 1

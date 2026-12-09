@@ -22,7 +22,9 @@ test("the shared Pages workflow publishes the site under its custom domain and /
 
 test("the post-deploy workflow waits for the pushed commit on the Pages copy, and the IndexNow key file is served", () => {
   const workflow = readFileSync(new URL("../../.github/workflows/post-deploy.yml", import.meta.url), "utf8");
-  assert.match(workflow, /connect-to java\.krizaka\.com:80:krizaka\.github\.io:80 http:\/\/java\.krizaka\.com\/build\.json/);
+  assert.match(workflow, /gh api "repos\/\$REPO\/pages\/builds\/latest"/);
+  assert.match(workflow, /pages: read/);
+  assert.doesNotMatch(workflow, /http:\/\//);
   assert.match(workflow, /EXPECT: \$\{\{ github\.sha \}\}/);
   const keys = readdirSync(new URL("../public/", import.meta.url)).filter((f) => /^[0-9a-f]{32}\.txt$/.test(f));
   assert.equal(keys.length, 1, "one IndexNow key file");

@@ -77,8 +77,10 @@
   reads Maven Central and the build replaces them — a page never states a typed version. The site publishes nothing to
   Maven Central and its commits are `docs(site):` / `chore(site):` — never `feat:`/`fix:`, which would make release-please
   release the parent POM.
-- **CI** (`.github/workflows/site.yml`) lints, tests and builds on every pull request; **deployment** is DigitalOcean App
-  Platform's static site `krizaka-java-site` (`.do/app.yaml`, project `krizaka`), rebuilt on every push to `main`.
+- **CI** (`.github/workflows/site.yml`) lints, tests and builds on every pull request through the shared `pages-site.yml` of
+  krizaka/.github; on `main` the same build is **deployed to GitHub Pages** (`site/public/CNAME`, `/build.json` = the commit).
+  The DNS still points at DigitalOcean's `krizaka-java-site` (`.do/app.yaml`) until the founder approves the DNS apply
+  (krizaka-infra `stacks/dns`); the app is deleted after the observation period (krizaka-internal#4149).
 - Tests: `cd site && npm test` (`tests/*.test.mjs`). A change to a generator, a script or the content rules ships with its test.
 
 ## Static rules & codemods (OpenRewrite, ArchUnit)

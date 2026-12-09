@@ -1,30 +1,40 @@
-# DigitalOcean builds java.krizaka.com on every push to main (.do/app.yaml): wait until the live site serves this commit
-# (/build.json, site/scripts/build-info.mjs), then IndexNow (changed URLs only) and the family's SEO guard on the live host.
-# Red opens one issue here (krizaka/.github#438).
+# On every push to main (the Docs site workflow publishes it), after the docs site is published to GitHub Pages (krizaka-internal#4149):
+# wait until GitHub's Pages API reports a successful build of this commit. No clear-text request: it works before and after the DNS cut-over.
 name: Post-deploy check
 
 on:
   push:
     branches: [main]
-  workflow_dispatch: # run it from main: it waits for that branch's commit
+  workflow_dispatch: # run it from main: it waits for the latest commit of main
 
 permissions:
   contents: read
+  pages: read
 
 concurrency:
   group: post-deploy
-  cancel-in-progress: true # a newer push is the build the site will serve: the older wait would only time out
+  cancel-in-progress: true
 
 jobs:
   post-deploy:
-    permissions:
-      contents: read
-    uses: krizaka/.github/.github/workflows/post-deploy.yml@35a531bc0134861443e97bec7605736518b04ebf
-    secrets:
-      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }} # the org app that files a red check in krizaka-internal
-    with:
-      site-url: https://java.krizaka.com
-      version-url: https://java.krizaka.com/build.json
-      expect: ${{ github.sha }}
-      indexnow-key: 6108e87bccd7b6780d2d5869ff294eea # gitleaks:allow — the IndexNow key is public by design (served at /<key>.txt)
-      seo-args: "--types WebSite,SoftwareSourceCode --limit 60"
+    name: Pages serves the commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECT: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Pages built the commit
+        run: |
+          for i in $(seq 1 40); do
+            built=$(gh api "repos/$REPO/pages/builds/latest" --jq '[.status, .commit] | join(" ")' || true)
+            if [ "$built" = "built $EXPECT" ]; then
+              echo "Pages built $EXPECT"
+              exit 0
+            fi
+            echo "attempt $i: not yet ($built)"
+            sleep $((i < 10 ? 10 : 20))
+          done
+          echo "::error::Pages never built $EXPECT"
+          exit 1

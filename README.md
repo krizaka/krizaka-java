@@ -154,12 +154,12 @@ What runs in the Actions tab of this repository.
 - **Dependabot auto-merge** (`dependabot-automerge.yml`): Auto-merges safe Dependabot updates. Runs on every pull request.
 - **Docs map** (`docs-map.yml`): Checks the docs map of the repository. Runs on every pull request.
 - **Merge resolution** (`merge-resolution.yml`): Fails a PR that drops what main added without a deletion-explained line. Runs on every pull request.
-- **Post-deploy check** (`post-deploy.yml`): Waits for the live site to serve the new build, then pings IndexNow. Runs on push, on demand.
+- **Post-deploy check** (`post-deploy.yml`): Waits for the GitHub Pages copy of the site to serve the new build (`/build.json`). Runs on push, on demand.
 - **Maven Central check** (`published-check.yml`): Checks the latest release is on Maven Central. Runs on a schedule, on demand.
 - **Release PR** (`release-please.yml`): Keeps one release PR open from the merged commits; its merge tags the release. Runs on push.
 - **Scorecard** (`scorecard.yml`): OpenSSF Scorecard of the repository. Runs when branch rules change, on a schedule, on demand.
 - **Security scan** (`security.yml`): Secret scan (gitleaks) and workflow scan (zizmor); both are required checks. Runs on every pull request, in the merge queue, on push.
-- **Docs site** (`site.yml`): Lints, tests and builds the documentation site. Runs on push, on every pull request, in the merge queue, on demand, on a schedule.
+- **Docs site** (`site.yml`): Lints, tests and builds the documentation site, and deploys it to GitHub Pages from main. Runs on push, on every pull request, in the merge queue, on demand, on a schedule.
 <!-- krizaka:workflows:end -->
 
 ## License

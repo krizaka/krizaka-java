@@ -5,6 +5,13 @@ Versions follow [Semantic Versioning](https://semver.org/) per repository; the B
 [release-please](https://github.com/googleapis/release-please) from the Conventional Commits merged on `main`; the
 hand-written history is under *Before release-please*.
 
+## [0.19.7](https://github.com/krizaka/krizaka-java/compare/v0.19.6...v0.19.7) (2026-12-09)
+
+
+### Bug Fixes
+
+* **security:** judge HS256 token expiry with the injected clock ([#353](https://github.com/krizaka/krizaka-java/issues/353)) ([d580f90](https://github.com/krizaka/krizaka-java/commit/d580f90a6735045fdc905524b15657c818115d51))
+
 ## [0.19.6](https://github.com/krizaka/krizaka-java/compare/v0.19.5...v0.19.6) (2026-11-21)
 
 

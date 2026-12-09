@@ -1,5 +1,6 @@
-# The documentation site (site/, java.krizaka.com): lint, tests and the static build on every pull request. The deployment
-# is DigitalOcean App Platform's (.do/app.yaml): it rebuilds and publishes on every push to main.
+# The documentation site (site/, java.krizaka.com): lint, tests, the static build and its browser checks on every pull request and in
+# the merge queue; on main the same build is published to GitHub Pages by the shared workflow (krizaka-internal#4149). The DNS still
+# points at DigitalOcean (.do/app.yaml) until the cut-over; post-deploy.yml checks the Pages copy meanwhile.
 name: Docs site
 
 on:
@@ -16,43 +17,55 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   site:
     name: Static site
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: site
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - run: npm ci --ignore-scripts
-      - name: Generate the content types (the package postinstall, run explicitly since install scripts are off)
-        run: ./node_modules/.bin/fumadocs-mdx
-      - run: npm run gen
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - name: Every page is in out/
-        run: test -f out/index.html && test -f out/fr/index.html && test -f out/start/index.html && test -f out/fr/start/index.html && test -f out/map/index.html && test -f out/fr/map/index.html && test -f out/features/index.html && test -f out/fr/features/index.html && test -f out/configuration/index.html && test -f out/fr/configuration/index.html && test -f out/idempotency/index.html && test -f out/persistence/index.html && test -f out/llms.txt && test -f out/sitemap.xml
-      - name: SEO family contract (robots, AI crawlers, sitemap, llms.txt, canonical, JSON-LD back to Krizaka)
-        run: |
-          python3 -m http.server 3000 --directory out >/dev/null 2>&1 &
-          sleep 2
-          ./node_modules/.bin/krizaka-seo-family --base http://localhost:3000 --host https://java.krizaka.com --types WebSite,SoftwareSourceCode --limit 60
-      - name: No horizontal overflow (360 to 1440 px, both languages, both themes)
-        run: |
-          ./node_modules/.bin/playwright install --with-deps chromium
-          python3 -m http.server 3100 --directory out >/dev/null 2>&1 &
-          sleep 2
-          node scripts/check-overflow.mjs --base http://localhost:3100
-          node scripts/check-hero.mjs --base http://localhost:3100
+    uses: krizaka/.github/.github/workflows/pages-site.yml@fe5381b13e40ec67f61f648fdc6446bfb573fee8 # main
+    permissions:
+      contents: read
+      pages: write # deploys to GitHub Pages
+      id-token: write # OIDC token the deployment or publish needs
+    with:
+      working-directory: site
+      output-dir: site/out
+      cname: java.krizaka.com
+      timeout-minutes: 25
+      # The install skips lifecycle scripts, so the content types are generated explicitly, then the generated data.
+      install-command: |
+        npm ci --ignore-scripts
+        ./node_modules/.bin/fumadocs-mdx
+        npm run gen
+      test-command: |
+        npm run lint
+        npm test
+      # The build, then the checks that need the built site: the SEO family contract, and no horizontal overflow
+      # (360 to 1440 px, both languages, both themes; it also measures the home's hero).
+      build-command: |
+        npm run build
+        python3 -m http.server 3000 --directory out >/dev/null 2>&1 &
+        seo=$!
+        python3 -m http.server 3100 --directory out >/dev/null 2>&1 &
+        overflow=$!
+        trap 'kill "$seo" "$overflow" 2>/dev/null || true' EXIT
+        sleep 2
+        ./node_modules/.bin/krizaka-seo-family --base http://localhost:3000 --host https://java.krizaka.com --types WebSite,SoftwareSourceCode --limit 60
+        ./node_modules/.bin/playwright install --with-deps chromium
+        node scripts/check-overflow.mjs --base http://localhost:3100
+        node scripts/check-hero.mjs --base http://localhost:3100
+      expect-files: |
+        index.html
+        fr/index.html
+        llms.txt
+        sitemap.xml
+        start/index.html
+        fr/start/index.html
+        map/index.html
+        fr/map/index.html
+        features/index.html
+        fr/features/index.html
+        configuration/index.html
+        fr/configuration/index.html
+        idempotency/index.html
+        persistence/index.html

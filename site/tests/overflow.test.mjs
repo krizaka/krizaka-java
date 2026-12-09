@@ -14,5 +14,7 @@ test("the check covers 360 to 1440 px, both themes, and the home in both languag
 test("CI builds the site, then runs the overflow check on it", () => {
   const ci = readFileSync(new URL("../../.github/workflows/site.yml", import.meta.url), "utf8");
   assert.ok(ci.indexOf("npm run build") < ci.indexOf("scripts/check-overflow.mjs"));
-  assert.match(ci, /out\/start\/index\.html/);
+  for (const page of ["start", "map", "features"]) {
+    assert.ok(ci.includes(`${page}/index.html`) && ci.includes(`fr/${page}/index.html`), `site.yml expects the ${page} page in both languages`);
+  }
 });

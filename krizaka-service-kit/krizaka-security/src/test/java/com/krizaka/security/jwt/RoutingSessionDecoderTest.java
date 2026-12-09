@@ -41,7 +41,7 @@ class RoutingSessionDecoderTest {
   private static final String DASHES = "-----";
   private static final String PUBLIC = "PUBLIC KEY";
 
-  private final JwtDecoder legacy = SharedSecretDecoder.of(SECRET);
+  private final JwtDecoder legacy = SharedSecretDecoder.of(SECRET, CLOCK);
   private final JwtDecoder session =
       token -> {
         throw new BadJwtException("session decoder reached");
@@ -72,13 +72,18 @@ class RoutingSessionDecoderTest {
   }
 
   private static String hs256(String subject, List<String> roles) throws Exception {
+    return hs256(subject, roles, NOW.plusSeconds(300));
+  }
+
+  private static String hs256(String subject, List<String> roles, Instant expiresAt)
+      throws Exception {
     SignedJWT jwt =
         new SignedJWT(
             new JWSHeader(JWSAlgorithm.HS256),
             new JWTClaimsSet.Builder()
                 .subject(subject)
                 .claim("roles", roles)
-                .expirationTime(Date.from(NOW.plusSeconds(300)))
+                .expirationTime(Date.from(expiresAt))
                 .build());
     jwt.sign(new MACSigner(SECRET.getBytes(StandardCharsets.UTF_8)));
     return jwt.serialize();
@@ -183,6 +188,32 @@ class RoutingSessionDecoderTest {
         .isEqualTo("studio");
     assertThatThrownBy(() -> decoder(Map.of(), NOW.minusSeconds(60)).decode(token))
         .isInstanceOf(BadJwtException.class);
+  }
+
+  @Test
+  void anHs256TokenExpiredByTheInjectedClockIsRefusedEvenIfTheSystemClockSaysValid()
+      throws Exception {
+    Instant farFuture = Instant.parse("2100-01-01T00:00:00Z");
+    Clock later = Clock.fixed(farFuture.plusSeconds(3600), ZoneOffset.UTC);
+    var decoder =
+        new RoutingSessionDecoder(
+            session, SharedSecretDecoder.of(SECRET, later), Map.of(), null, later);
+
+    assertThatThrownBy(() -> decoder.decode(hs256("studio", List.of("SERVICE"), farFuture)))
+        .isInstanceOf(BadJwtException.class);
+  }
+
+  @Test
+  void anHs256TokenValidByTheInjectedClockIsAcceptedEvenIfTheSystemClockSaysExpired()
+      throws Exception {
+    Clock past = Clock.fixed(Instant.parse("2001-01-01T00:00:00Z"), ZoneOffset.UTC);
+    Instant expiresAt = Instant.parse("2001-01-01T00:05:00Z");
+    var decoder =
+        new RoutingSessionDecoder(
+            session, SharedSecretDecoder.of(SECRET, past), Map.of(), null, past);
+
+    assertThat(decoder.decode(hs256("studio", List.of("SERVICE"), expiresAt)).getSubject())
+        .isEqualTo("studio");
   }
 
   @Test

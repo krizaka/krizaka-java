@@ -11,6 +11,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.amqp.core.Message;
@@ -22,18 +24,8 @@ class OutboxRelaySchedulerTest {
   @Test
   void relaysOnAFixedDelayUntilStopped() {
     InMemoryOutboxStore store = new InMemoryOutboxStore();
-    store.pending.add(
-        new OutboxMessage(
-            UUID.randomUUID(), "x", "k", "m", "{}".getBytes(StandardCharsets.UTF_8), 0));
     AmqpTemplate amqp = mock(AmqpTemplate.class);
-    OutboxRelay relay =
-        new OutboxRelay(
-            store,
-            amqp,
-            new TransactionTemplate(mock(PlatformTransactionManager.class)),
-            10,
-            Duration.ofDays(7),
-            Clock.systemUTC());
+    OutboxRelay relay = relayOver(store, amqp);
     OutboxRelayScheduler scheduler =
         new OutboxRelayScheduler(List.of(relay), Duration.ofMillis(10), Duration.ofHours(1));
 
@@ -48,10 +40,55 @@ class OutboxRelaySchedulerTest {
   }
 
   @Test
+  void aStuckPurgeNeverDelaysTheRelay() throws InterruptedException {
+    CountDownLatch purgeEntered = new CountDownLatch(1);
+    CountDownLatch releasePurge = new CountDownLatch(1);
+    InMemoryOutboxStore store =
+        new InMemoryOutboxStore() {
+          @Override
+          public long purgePublishedBefore(java.time.Instant cutoff) {
+            purgeEntered.countDown();
+            try {
+              releasePurge.await();
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+            return 0;
+          }
+        };
+    AmqpTemplate amqp = mock(AmqpTemplate.class);
+    OutboxRelay relay = relayOver(store, amqp);
+    OutboxRelayScheduler scheduler =
+        new OutboxRelayScheduler(List.of(relay), Duration.ofMillis(300), Duration.ofMillis(10));
+
+    scheduler.start();
+    try {
+      assertThat(purgeEntered.await(2, TimeUnit.SECONDS)).isTrue();
+      verify(amqp, timeout(2_000)).send(any(String.class), any(String.class), any(Message.class));
+    } finally {
+      releasePurge.countDown();
+      scheduler.stop();
+    }
+  }
+
+  @Test
   void withNoRelaysItNeverStarts() {
     OutboxRelayScheduler scheduler =
         new OutboxRelayScheduler(List.of(), Duration.ofMillis(10), Duration.ofHours(1));
     scheduler.start();
     assertThat(scheduler.isRunning()).isFalse();
+  }
+
+  private static OutboxRelay relayOver(InMemoryOutboxStore store, AmqpTemplate amqp) {
+    store.pending.add(
+        new OutboxMessage(
+            UUID.randomUUID(), "x", "k", "m", "{}".getBytes(StandardCharsets.UTF_8), 0));
+    return new OutboxRelay(
+        store,
+        amqp,
+        new TransactionTemplate(mock(PlatformTransactionManager.class)),
+        10,
+        Duration.ofDays(7),
+        Clock.systemUTC());
   }
 }

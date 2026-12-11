@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** A test store: pending rows in a list, and a record of what the relay told it. */
-final class InMemoryOutboxStore implements OutboxStore {
+class InMemoryOutboxStore implements OutboxStore {
 
   final List<OutboxMessage> pending = new ArrayList<>();
   final List<UUID> published = new ArrayList<>();

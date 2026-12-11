@@ -28,14 +28,7 @@ class OutboxRelaySchedulerTest {
         new OutboxMessage(
             UUID.randomUUID(), "x", "k", "m", "{}".getBytes(StandardCharsets.UTF_8), 0));
     AmqpTemplate amqp = mock(AmqpTemplate.class);
-    OutboxRelay relay =
-        new OutboxRelay(
-            store,
-            amqp,
-            new TransactionTemplate(mock(PlatformTransactionManager.class)),
-            10,
-            Duration.ofDays(7),
-            Clock.systemUTC());
+    OutboxRelay relay = relayOver(store, amqp);
     OutboxRelayScheduler scheduler =
         new OutboxRelayScheduler(List.of(relay), Duration.ofMillis(10), Duration.ofHours(1));
 
@@ -70,14 +63,7 @@ class OutboxRelaySchedulerTest {
         new OutboxMessage(
             UUID.randomUUID(), "x", "k", "m", "{}".getBytes(StandardCharsets.UTF_8), 0));
     AmqpTemplate amqp = mock(AmqpTemplate.class);
-    OutboxRelay relay =
-        new OutboxRelay(
-            store,
-            amqp,
-            new TransactionTemplate(mock(PlatformTransactionManager.class)),
-            10,
-            Duration.ofDays(7),
-            Clock.systemUTC());
+    OutboxRelay relay = relayOver(store, amqp);
     OutboxRelayScheduler scheduler =
         new OutboxRelayScheduler(List.of(relay), Duration.ofMillis(300), Duration.ofMillis(10));
 
@@ -97,5 +83,15 @@ class OutboxRelaySchedulerTest {
         new OutboxRelayScheduler(List.of(), Duration.ofMillis(10), Duration.ofHours(1));
     scheduler.start();
     assertThat(scheduler.isRunning()).isFalse();
+  }
+
+  private static OutboxRelay relayOver(OutboxStore store, AmqpTemplate amqp) {
+    return new OutboxRelay(
+        store,
+        amqp,
+        new TransactionTemplate(mock(PlatformTransactionManager.class)),
+        10,
+        Duration.ofDays(7),
+        Clock.systemUTC());
   }
 }

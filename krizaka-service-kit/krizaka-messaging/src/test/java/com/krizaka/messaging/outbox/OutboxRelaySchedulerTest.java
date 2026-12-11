@@ -24,9 +24,6 @@ class OutboxRelaySchedulerTest {
   @Test
   void relaysOnAFixedDelayUntilStopped() {
     InMemoryOutboxStore store = new InMemoryOutboxStore();
-    store.pending.add(
-        new OutboxMessage(
-            UUID.randomUUID(), "x", "k", "m", "{}".getBytes(StandardCharsets.UTF_8), 0));
     AmqpTemplate amqp = mock(AmqpTemplate.class);
     OutboxRelay relay = relayOver(store, amqp);
     OutboxRelayScheduler scheduler =
@@ -59,9 +56,6 @@ class OutboxRelaySchedulerTest {
             return 0;
           }
         };
-    store.pending.add(
-        new OutboxMessage(
-            UUID.randomUUID(), "x", "k", "m", "{}".getBytes(StandardCharsets.UTF_8), 0));
     AmqpTemplate amqp = mock(AmqpTemplate.class);
     OutboxRelay relay = relayOver(store, amqp);
     OutboxRelayScheduler scheduler =
@@ -85,7 +79,10 @@ class OutboxRelaySchedulerTest {
     assertThat(scheduler.isRunning()).isFalse();
   }
 
-  private static OutboxRelay relayOver(OutboxStore store, AmqpTemplate amqp) {
+  private static OutboxRelay relayOver(InMemoryOutboxStore store, AmqpTemplate amqp) {
+    store.pending.add(
+        new OutboxMessage(
+            UUID.randomUUID(), "x", "k", "m", "{}".getBytes(StandardCharsets.UTF_8), 0));
     return new OutboxRelay(
         store,
         amqp,

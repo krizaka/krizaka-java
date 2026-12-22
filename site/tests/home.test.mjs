@@ -44,8 +44,8 @@ test("every family has its words in both languages: a hook of 90 characters at m
   }
 });
 
-test("the birds keep their promise: a family wears one only where the bird's promise is the family's", () => {
-  assert.deepEqual(Object.fromEntries(FAMILY_IDS.filter((i) => FAMILIES[i].bird).map((i) => [i, FAMILIES[i].bird])), { security: "falcon", messaging: "pigeon" });
+test("the falcon is Krizaka's own and never lent: no family wears it, the pigeon stays on messaging", () => {
+  assert.deepEqual(Object.fromEntries(FAMILY_IDS.filter((i) => FAMILIES[i].bird).map((i) => [i, FAMILIES[i].bird])), { messaging: "pigeon" });
 });
 
 test("no mascot quote is on the home: the duck is not lent to a card", () => {
@@ -87,3 +87,11 @@ test("the sitemap lists the home and the former root article, in both languages"
 function readdirGuides() {
   return JSON.parse(read("content/docs/meta.json")).pages.filter((p) => !p.startsWith("---"));
 }
+
+test("the billing guide links the module in krizaka-java, not the repository that does not exist", () => {
+  for (const f of ["billing.mdx", "billing.fr.mdx"]) {
+    const text = read(`content/docs/${f}`);
+    assert.doesNotMatch(text, /github\.com\/krizaka\/krizaka-billing/, f);
+    assert.match(text, /github\.com\/krizaka\/krizaka-java\/tree\/main\/krizaka-billing/, f);
+  }
+});

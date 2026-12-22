@@ -10,7 +10,7 @@ export interface Family {
   module: string;
   starter: string | null;
   guide: string;
-  bird: "falcon" | "pigeon" | null;
+  bird: "pigeon" | null;
   /** The version the repository declares for the module. */
   version: string;
 }

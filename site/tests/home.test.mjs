@@ -44,8 +44,13 @@ test("every family has its words in both languages: a hook of 90 characters at m
   }
 });
 
-test("the falcon is Krizaka's own and never lent: no family wears it, the pigeon stays on messaging", () => {
-  assert.deepEqual(Object.fromEntries(FAMILY_IDS.filter((i) => FAMILIES[i].bird).map((i) => [i, FAMILIES[i].bird])), { messaging: "pigeon" });
+test("the falcon is Krizaka's own and never lent: only messaging wears a bird, and it is the site's, read from the org JSON", () => {
+  assert.deepEqual(FAMILY_IDS.filter((i) => FAMILIES[i].bird), ["messaging"]);
+  const org = JSON.parse(readFileSync(new URL("../node_modules/@krizaka/org/dist/org.json", import.meta.url), "utf8"));
+  const bird = org.sites.find((s) => s.id === "java").mascot.bird;
+  assert.notEqual(bird, "falcon");
+  assert.match(read("lib/site-bird.ts"), /org\.json/);
+  assert.match(read("app/components/Home.tsx"), /siteBird\(\)/);
 });
 
 test("no mascot quote is on the home: the duck is not lent to a card", () => {

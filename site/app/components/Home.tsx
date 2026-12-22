@@ -7,6 +7,7 @@ import { ComparisonTable } from "@krizaka/ui/comparison-table";
 import { LandingPage } from "@krizaka/ui/landing-page";
 import { LinkCard } from "@krizaka/ui/link-card";
 import { Mascot } from "@krizaka/ui/mascots";
+import { siteBird } from "@/lib/site-bird";
 import { SpecimenTag } from "@krizaka/ui/specimen-tag";
 import { NumberTicker } from "@krizaka/ui/number-ticker";
 import { Section } from "@krizaka/ui/page";
@@ -114,7 +115,7 @@ export default function Home({ locale }: { locale: Locale }) {
                   icon={<Icon size={22} aria-hidden />}
                   title={words.title}
                   meta={f.starter ?? f.module}
-                  mark={f.bird ? <Mascot bird={f.bird} size={40} animated={false} /> : undefined}
+                  mark={f.bird ? <Mascot bird={siteBird()} size={40} animated={false} /> : undefined}
                   hook={{ label: t.families.hookLabel, text: words.hook }}
                   facts={[{ label: format(t.families.version, { version: f.version }), tone: "ok" }]}
                   more={{ href: path(f.guide), label: t.families.details }}

@@ -84,6 +84,8 @@ html.light ::selection { background: hsla(217, 92%, 50%, 0.18); }
 @media (min-width: 768px) { .kz-docs { padding-inline: var(--kz-page-gutter, clamp(16px, 3.2vw, 32px)); } }
 .kz-docs #nd-sidebar:not([data-collapsed="true"]) { background: transparent; }
 .kz-docs [data-layout-main] { justify-items: start; }
+/* The changelog stays a full column at phone width: a shrink-to-fit item (justify-items: start) holding minmax(0, 1fr) columns collapses to its padding (~20 px at 390). */
+.kz-docs [data-layout-main] > .kz-tpl-longform { justify-self: stretch; width: 100%; min-width: 0; }
 
 /* ─── Code the pages hold: a table that never breaks the page at phone width ─── */
 .kz-table-scroll { overflow-x: auto; }

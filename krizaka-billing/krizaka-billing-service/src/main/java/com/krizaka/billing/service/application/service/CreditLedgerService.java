@@ -554,6 +554,9 @@ public class CreditLedgerService {
       throw new IllegalArgumentException("a purchase must add credits");
     }
     ensureWallet(actorId);
+    // Row lock first, like settle: balance_after is computed from a balance nobody else is moving,
+    // so concurrent purchases and settlements write a true, consecutive history.
+    WalletSnapshot locked = lockWallet(actorId);
 
     // Claim the key BEFORE moving the balance: the unique index is what makes the replay a
     // no-op, so the insert has to be the operation that can fail (ERR-109).
@@ -561,20 +564,18 @@ public class CreditLedgerService {
         jdbcTemplate.update(
             "INSERT INTO credit_ledger_entry (actor_id, entry_type, bucket, amount, balance_after,"
                 + " reference_type, reference_id, idempotency_key, reason, created_by)"
-                + " SELECT ?, ?, ?, ?, balance_purchased + ?, ?, ?, ?, ?, ?"
-                + " FROM credit_wallet WHERE actor_id = ?"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 + " ON CONFLICT (idempotency_key) DO NOTHING",
             actorId,
             LedgerEntryType.PURCHASE.name(),
             CreditBucket.PURCHASED.name(),
             credits,
-            credits,
+            locked.balancePurchased() + credits,
             referenceType,
             referenceId,
             idempotencyKey,
             reason,
-            SYSTEM_ACTOR,
-            actorId);
+            SYSTEM_ACTOR);
     if (claimed != 1) {
       log.info(
           "Purchase {} already applied for actor {} — replay ignored", idempotencyKey, actorId);

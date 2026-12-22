@@ -97,7 +97,8 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
             config,
             mock(OutboxService.class),
             mock(CreditRefusalService.class),
-            new SimpleMeterRegistry());
+            new SimpleMeterRegistry(),
+            java.time.Clock.systemUTC());
   }
 
   private static String wallet(long balance, long held) {

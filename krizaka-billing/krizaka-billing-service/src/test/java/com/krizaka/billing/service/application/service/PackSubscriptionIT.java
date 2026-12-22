@@ -502,7 +502,8 @@ class PackSubscriptionIT {
           configurationService,
           outboxService,
           creditRefusalService,
-          new SimpleMeterRegistry());
+          new SimpleMeterRegistry(),
+            java.time.Clock.systemUTC());
     }
 
     @Bean

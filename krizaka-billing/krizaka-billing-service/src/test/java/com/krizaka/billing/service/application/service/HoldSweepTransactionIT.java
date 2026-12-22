@@ -189,7 +189,8 @@ class HoldSweepTransactionIT extends AbstractContainerIntegrationTest {
           mock(BillingConfigurationService.class),
           mock(OutboxService.class),
           mock(CreditRefusalService.class),
-          new SimpleMeterRegistry());
+          new SimpleMeterRegistry(),
+            java.time.Clock.systemUTC());
     }
   }
 }

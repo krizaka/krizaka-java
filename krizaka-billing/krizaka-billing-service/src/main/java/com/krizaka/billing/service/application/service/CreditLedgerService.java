@@ -20,6 +20,7 @@ import com.krizaka.billing.service.domain.model.WalletSnapshot;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -69,6 +70,7 @@ public class CreditLedgerService {
   private final OutboxService outboxService;
   private final CreditRefusalService creditRefusalService;
   private final MeterRegistry meterRegistry;
+  private final Clock clock;
 
   public CreditLedgerService(
       JdbcTemplate jdbcTemplate,
@@ -76,7 +78,8 @@ public class CreditLedgerService {
       BillingConfigurationService configurationService,
       OutboxService outboxService,
       CreditRefusalService creditRefusalService,
-      MeterRegistry meterRegistry) {
+      MeterRegistry meterRegistry,
+      Clock clock) {
     this.jdbcTemplate = Objects.requireNonNull(jdbcTemplate, "JdbcTemplate cannot be null");
     this.pricingService = Objects.requireNonNull(pricingService, "PricingService cannot be null");
     this.configurationService =
@@ -85,6 +88,7 @@ public class CreditLedgerService {
     this.creditRefusalService =
         Objects.requireNonNull(creditRefusalService, "CreditRefusalService cannot be null");
     this.meterRegistry = Objects.requireNonNull(meterRegistry, "MeterRegistry cannot be null");
+    this.clock = Objects.requireNonNull(clock, "Clock cannot be null");
   }
 
   /**
@@ -283,7 +287,8 @@ public class CreditLedgerService {
     for (PricedStep step : priced) {
       recordStepUsage(hold, step);
     }
-    warnIfBalanceFellLow(hold.actorId(), wallet, fromGranted + fromPurchased);
+    warnIfBalanceFellLow(
+        hold.actorId(), wallet, hold.estimatedCredits(), fromGranted + fromPurchased);
     log.info(
         "Hold {} settled at {} credits across {} step(s) (measured {}, estimate {})",
         hold.id(),
@@ -430,7 +435,8 @@ public class CreditLedgerService {
         fromGranted + fromPurchased,
         hold.id());
     recordUsage(hold, command, fromGranted + fromPurchased, gpuSeconds);
-    warnIfBalanceFellLow(hold.actorId(), wallet, fromGranted + fromPurchased);
+    warnIfBalanceFellLow(
+        hold.actorId(), wallet, hold.estimatedCredits(), fromGranted + fromPurchased);
   }
 
   /**
@@ -746,7 +752,8 @@ public class CreditLedgerService {
    * figure, because "low" for a free plan and for an ultimate one are different numbers, and one
    * constant would either spam the first or never fire for the second.
    */
-  private void warnIfBalanceFellLow(String actorId, WalletSnapshot before, long debited) {
+  private void warnIfBalanceFellLow(
+      String actorId, WalletSnapshot before, long heldEstimate, long debited) {
     int percent = configurationService.lowBalancePercent();
     Long grant =
         jdbcTemplate
@@ -766,13 +773,14 @@ public class CreditLedgerService {
 
     long threshold = grant * percent / 100;
     long availableBefore = before.available();
-    long availableAfter = availableBefore - debited;
+    // The snapshot still counts this hold as held; the settle gives the estimate back.
+    long availableAfter = availableBefore + heldEstimate - debited;
     if (availableBefore > threshold && availableAfter <= threshold) {
       outboxService.append(
           WALLET_SCOPE,
           actorId,
           "evt.wallet.low-balance",
-          new LowBalanceEvent(actorId, availableAfter, percent, java.time.Instant.now()));
+          new LowBalanceEvent(actorId, availableAfter, percent, clock.instant()));
       log.info(
           "Actor {} fell below {}% of their grant ({} left)", actorId, percent, availableAfter);
     }

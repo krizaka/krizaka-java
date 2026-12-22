@@ -22,6 +22,9 @@ import com.zaxxer.hikari.HikariDataSource;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -80,6 +83,9 @@ class CreditLedgerInvariantsIT {
           .withCopyFileToContainer(
               MountableFile.forHostPath(billingBootstrapScript()),
               "/docker-entrypoint-initdb.d/70-billing.sql");
+
+  private static final Instant FIXED_INSTANT = Instant.parse("2030-01-02T03:04:05Z");
+  private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC);
 
   private static AnnotationConfigApplicationContext context;
   private static JdbcTemplate jdbcTemplate;
@@ -687,6 +693,73 @@ class CreditLedgerInvariantsIT {
     assertEquals(10, available);
   }
 
+  /** Premium grant is 5000 credits, so the 10% low-balance threshold is 500. */
+  private void subscribeToPremium() {
+    jdbcTemplate.update(
+        "INSERT INTO billing_subscription (actor_id, plan_key, status, period_start, period_end)"
+            + " VALUES (?, 'premium', 'ACTIVE', now(), now() + interval '30 days')",
+        actorId);
+  }
+
+  private int lowBalanceEvents() {
+    Integer rows =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM billing_outbox WHERE aggregate_id = ?"
+                + " AND routing_key = 'evt.wallet.low-balance'",
+            Integer.class,
+            actorId);
+    return rows == null ? 0 : rows;
+  }
+
+  private void settleKilotokens(CreditHoldResponse hold, String quantity) {
+    ledgerService.settle(
+        new SettleCreditCommand(
+            hold.holdId(), BillableUnit.KILOTOKEN, new BigDecimal(quantity), "settle-" + actorId));
+  }
+
+  @Test
+  @DisplayName("the low-balance event fires when the settle takes the balance across the threshold")
+  void lowBalanceEventFiresOnCrossing() {
+    subscribeToPremium();
+    giveGrantedBalance(540);
+    CreditHoldResponse hold = ledgerService.hold(chatHold(10)); // available 530, above 500
+
+    settleKilotokens(hold, "60"); // debits 60 -> 480, at or under 500
+
+    assertEquals(1, lowBalanceEvents());
+  }
+
+  @Test
+  @DisplayName("no low-balance event when a settle under the estimate leaves the balance above")
+  void lowBalanceEventNotFiredWithoutCrossing() {
+    subscribeToPremium();
+    giveGrantedBalance(1000);
+    CreditHoldResponse hold = ledgerService.hold(chatHold(400)); // available 600, above 500
+
+    settleKilotokens(hold, "100"); // debits 100, the hold's other 300 returns: available 900
+
+    assertEquals(0, lowBalanceEvents());
+  }
+
+  @Test
+  @DisplayName("the low-balance event is stamped by the injected clock")
+  void lowBalanceEventUsesInjectedClock() {
+    subscribeToPremium();
+    giveGrantedBalance(540);
+    CreditHoldResponse hold = ledgerService.hold(chatHold(10));
+
+    settleKilotokens(hold, "60");
+
+    String payload =
+        jdbcTemplate.queryForObject(
+            "SELECT payload::text FROM billing_outbox WHERE aggregate_id = ?"
+                + " AND routing_key = 'evt.wallet.low-balance'",
+            String.class,
+            actorId);
+    assertTrue(
+        payload.contains("2030-01-02T03:04:05"), () -> "occurredAt not from the clock: " + payload);
+  }
+
   /** Minimal transactional wiring: real {@code @Transactional} proxies, no web/security/AMQP. */
   @Configuration
   // Class proxies, as Spring Boot creates them in production: a service that implements a port
@@ -760,7 +833,8 @@ class CreditLedgerInvariantsIT {
           configurationService,
           outboxService,
           creditRefusalService,
-          new SimpleMeterRegistry());
+          new SimpleMeterRegistry(),
+          FIXED_CLOCK);
     }
   }
 }

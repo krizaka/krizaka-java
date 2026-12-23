@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   maven:
-    uses: krizaka/.github/.github/workflows/maven.yml@88e7eb5d24e308a1ff3d31cfc656285fa3d54be3 # main
+    uses: krizaka/.github/.github/workflows/maven.yml@c060bf9431d49c8684d5d86726cc08eb04443b77 # main
     permissions:
       contents: read
     with:

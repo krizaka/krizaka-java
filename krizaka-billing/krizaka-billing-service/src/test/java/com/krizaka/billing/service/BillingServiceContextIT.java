@@ -161,6 +161,23 @@ class BillingServiceContextIT {
     assertThat(wallet.body()).contains("1000");
   }
 
+  /**
+   * krizaka-internal#7952: Spring Boot 4.1.0 to 4.1.2 let a trailing slash bypass the request
+   * matchers (GHSA-qrf8-rpgm-gx6r). A protected route answers the same with and without it, and the
+   * machine surface stays closed to a human session either way.
+   */
+  @Test
+  void aTrailingSlashNeverOpensARouteTheSecurityRulesClose() throws Exception {
+    String user = token("qa-user-1", List.of("ROLE_USER"));
+
+    assertThat(call("GET", "/api/v1/billing/plans/", null, null).statusCode()).isEqualTo(401);
+    assertThat(call("GET", "/api/v1/billing/wallets/me/", null, null).statusCode()).isEqualTo(401);
+    assertThat(call("GET", "/internal/v1/billing/packs", null, null).statusCode()).isEqualTo(401);
+    assertThat(call("GET", "/internal/v1/billing/packs/", null, null).statusCode()).isEqualTo(401);
+    assertThat(call("GET", "/internal/v1/billing/packs", user, null).statusCode()).isEqualTo(403);
+    assertThat(call("GET", "/internal/v1/billing/packs/", user, null).statusCode()).isEqualTo(403);
+  }
+
   /** A paid one-off Checkout of {@code kind} by {@code account}, as the processor sends it. */
   private static String paidCheckout(
       String eventId, String sessionId, String account, String kind) {

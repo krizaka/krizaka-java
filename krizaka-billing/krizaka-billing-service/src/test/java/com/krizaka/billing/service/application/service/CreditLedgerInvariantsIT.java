@@ -84,9 +84,6 @@ class CreditLedgerInvariantsIT {
               MountableFile.forHostPath(billingBootstrapScript()),
               "/docker-entrypoint-initdb.d/70-billing.sql");
 
-  private static final Instant FIXED_INSTANT = Instant.parse("2030-01-02T03:04:05Z");
-  private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC);
-
   private static AnnotationConfigApplicationContext context;
   private static JdbcTemplate jdbcTemplate;
   private static CreditLedgerService ledgerService;
@@ -674,24 +671,8 @@ class CreditLedgerInvariantsIT {
     }
   }
 
-  @Test
-  @DisplayName("a refusal is recorded even though the 402 rolls its own transaction back")
-  void refusalSurvivesTheRollback() {
-    giveGrantedBalance(10);
-
-    assertThrows(InsufficientCreditsException.class, () -> ledgerService.hold(chatHold(500)));
-
-    Long refusals =
-        jdbcTemplate.queryForObject(
-            "SELECT count(*) FROM credit_refusal WHERE actor_id = ? AND enforced",
-            Long.class,
-            actorId);
-    assertEquals(1, refusals, "the evidence of a refusal must outlive the refusal");
-    Long available =
-        jdbcTemplate.queryForObject(
-            "SELECT available FROM credit_refusal WHERE actor_id = ?", Long.class, actorId);
-    assertEquals(10, available);
-  }
+  private static final Instant FIXED_INSTANT = Instant.parse("2030-01-02T03:04:05Z");
+  private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC);
 
   /** Premium grant is 5000 credits, so the 10% low-balance threshold is 500. */
   private void subscribeToPremium() {
@@ -724,7 +705,8 @@ class CreditLedgerInvariantsIT {
     giveGrantedBalance(540);
     CreditHoldResponse hold = ledgerService.hold(chatHold(10)); // available 530, above 500
 
-    settleKilotokens(hold, "60"); // debits 60 -> 480, at or under 500
+    settleKilotokens(
+        hold, "6"); // 6 kT at 10 credits each (ADR-047): debits 60 -> 480, at or under 500
 
     assertEquals(1, lowBalanceEvents());
   }
@@ -736,9 +718,21 @@ class CreditLedgerInvariantsIT {
     giveGrantedBalance(1000);
     CreditHoldResponse hold = ledgerService.hold(chatHold(400)); // available 600, above 500
 
-    settleKilotokens(hold, "100"); // debits 100, the hold's other 300 returns: available 900
+    settleKilotokens(hold, "10"); // debits 100, the hold's other 300 returns: available 900
 
     assertEquals(0, lowBalanceEvents());
+  }
+
+  @Test
+  @DisplayName("the low-balance event fires when the hold alone had taken the available under")
+  void lowBalanceEventFiresWhenTheHoldAlreadyTookItUnder() {
+    subscribeToPremium();
+    giveGrantedBalance(540);
+    CreditHoldResponse hold = ledgerService.hold(chatHold(50)); // available 490: a hold, no spend
+
+    settleKilotokens(hold, "6"); // debits 60: the balance goes from 540 to 480, across 500
+
+    assertEquals(1, lowBalanceEvents());
   }
 
   @Test
@@ -748,7 +742,7 @@ class CreditLedgerInvariantsIT {
     giveGrantedBalance(540);
     CreditHoldResponse hold = ledgerService.hold(chatHold(10));
 
-    settleKilotokens(hold, "60");
+    settleKilotokens(hold, "6");
 
     String payload =
         jdbcTemplate.queryForObject(
@@ -758,6 +752,25 @@ class CreditLedgerInvariantsIT {
             actorId);
     assertTrue(
         payload.contains("2030-01-02T03:04:05"), () -> "occurredAt not from the clock: " + payload);
+  }
+
+  @Test
+  @DisplayName("a refusal is recorded even though the 402 rolls its own transaction back")
+  void refusalSurvivesTheRollback() {
+    giveGrantedBalance(10);
+
+    assertThrows(InsufficientCreditsException.class, () -> ledgerService.hold(chatHold(500)));
+
+    Long refusals =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM credit_refusal WHERE actor_id = ? AND enforced",
+            Long.class,
+            actorId);
+    assertEquals(1, refusals, "the evidence of a refusal must outlive the refusal");
+    Long available =
+        jdbcTemplate.queryForObject(
+            "SELECT available FROM credit_refusal WHERE actor_id = ?", Long.class, actorId);
+    assertEquals(10, available);
   }
 
   /** Minimal transactional wiring: real {@code @Transactional} proxies, no web/security/AMQP. */

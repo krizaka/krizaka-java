@@ -19,8 +19,8 @@ import com.krizaka.billing.service.domain.model.UsageRecordedEvent;
 import com.krizaka.billing.service.domain.model.WalletSnapshot;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -772,9 +772,10 @@ public class CreditLedgerService {
     }
 
     long threshold = grant * percent / 100;
-    long availableBefore = before.available();
-    // The snapshot still counts this hold as held; the settle gives the estimate back.
-    long availableAfter = availableBefore + heldEstimate - debited;
+    // The snapshot still counts this hold as held, and a hold is not a spend: the balance the
+    // settle starts from is the one without it, so a hold that alone took it under still warns.
+    long availableBefore = before.available() + heldEstimate;
+    long availableAfter = availableBefore - debited;
     if (availableBefore > threshold && availableAfter <= threshold) {
       outboxService.append(
           WALLET_SCOPE,

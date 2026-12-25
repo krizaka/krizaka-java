@@ -61,9 +61,6 @@ html { scroll-padding-top: var(--kz-anchor-offset); background: var(--kz-surface
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .kz-section :is(h2, h3)[id] { scroll-margin-top: 0; }
 body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
   margin: 0;
   background: var(--kz-surface-0);
   color: var(--kz-text-primary);
@@ -73,6 +70,9 @@ body {
 /* ─── The frame's targets: 44 px high until the library does it (krizaka-internal#8092) ─── */
 .kz-site-foot a, .kz-site-bar :is(a, button) { min-height: 2.75rem; }
 .kz-site-foot a { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; }
+/* The signature stays on the frame's edge, and the wrapped rows of the legal line keep the distance of the boards. */
+.kz-site-foot a[aria-label="Krizaka"] { margin-inline: -3px; }
+.kz-site-foot div:has(> a[aria-label="Krizaka"]) { row-gap: 0; }
 .kz-site-bar button { min-width: 2.75rem; }
 /* The version keeps the badge of the library, drawn at its own height in the middle of the target. */
 .kz-site-foot a[href$="/releases"] { position: relative; isolation: isolate; border-color: transparent; background: none; }
@@ -114,7 +114,9 @@ html[data-address="en"] [data-message="fr"],
 html[data-address="fr"] :is([data-frame="en"], [data-message="en"]) { display: none; }
 
 /* ─── The documentation in the frame, until krizaka-internal#8135 ─── */
-.kz-docs { --fd-layout-width: var(--kz-page-max-docs); --fd-banner-height: var(--kz-anchor-offset); }
+/* Its own sticky parts start where the floating bar ends (5rem from the top of the window), and so does the page: nothing of them
+   covers the title before the reader scrolls. */
+.kz-docs { padding-top: 0.75rem; --fd-layout-width: var(--kz-page-max-docs); --fd-banner-height: 5rem; }
 @media (min-width: 768px) { .kz-docs { padding-inline: var(--kz-page-gutter, clamp(16px, 3.2vw, 32px)); } }
 .kz-docs #nd-sidebar:not([data-collapsed="true"]) { background: transparent; }
 .kz-docs [data-layout-main] { justify-items: start; }

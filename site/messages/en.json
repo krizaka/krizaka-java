@@ -65,7 +65,6 @@
     "label": "Krizaka Java building blocks",
     "search": "Find a module…",
     "searchLabel": "Find a module by name or description",
-    "clear": "Clear the search",
     "hint": "Select an artifact: what it depends on (compile, test, its parent POM, the BOM it imports) and what depends on it stay lit. Read top to bottom — services on top, the build underneath.",
     "legend": {
       "dependency": "depends on",
@@ -166,7 +165,6 @@
     "week": "Week of {date}",
     "feedTitle": "Krizaka Java — changelog",
     "feedDescription": "What shipped in Krizaka Java, release by release.",
-    "footerVersion": "v{version}",
     "langTag": "en"
   },
   "home": {

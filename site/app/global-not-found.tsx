@@ -28,7 +28,7 @@ export default function GlobalNotFound() {
           <Top locale={locale} lost />
         </div>
       ))}
-      <main id={CONTENT} className="flex-1">
+      <main id={CONTENT}>
         {LOCALES.map((locale) => (
           <div key={locale} lang={locale} data-message={locale}>
             <Missing locale={locale} />

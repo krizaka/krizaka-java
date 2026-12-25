@@ -65,7 +65,6 @@
     "label": "Les briques Krizaka Java",
     "search": "Trouver un module…",
     "searchLabel": "Trouver un module par nom ou description",
-    "clear": "Effacer la recherche",
     "hint": "Sélectionne un artefact : ce dont il dépend (compile, test, son POM parent, le BOM qu'il importe) et ce qui dépend de lui restent allumés. Lecture de haut en bas — les services en haut, le build en dessous.",
     "legend": {
       "dependency": "dépend de",
@@ -166,7 +165,6 @@
     "week": "Semaine du {date}",
     "feedTitle": "Krizaka Java — journal des changements",
     "feedDescription": "Ce que Krizaka Java a livré, version par version.",
-    "footerVersion": "v{version}",
     "langTag": "fr-CA"
   },
   "home": {

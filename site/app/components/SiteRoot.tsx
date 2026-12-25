@@ -61,7 +61,7 @@ export function Frame({ locale, docs = false, children }: FrameProps) {
     <>
       <SkipLink href={`#${CONTENT}`}>{getDictionary(locale).bar.skip}</SkipLink>
       <Top locale={locale} wide={docs} />
-      <Content id={CONTENT} className="flex-1">
+      <Content id={CONTENT}>
         {children}
       </Content>
       <SiteFoot locale={locale} wide={docs} />

@@ -393,7 +393,7 @@
       },
       "maven": {
         "title": "Releases",
-        "text": "Builds go to our own Maven repository for our products. A public release will be announced here."
+        "text": "A public release will be announced here."
       },
       "ui": {
         "title": "Krizaka UI",
@@ -469,7 +469,7 @@
       },
       "idempotency-keys": {
         "name": "HTTP Idempotency-Key",
-        "note": "At most once per key, replay with Idempotent-Replayed, 422 on reuse; PostgreSQL store in the action's transaction. Promoted from Sovkora."
+        "note": "At most once per key, replay with Idempotent-Replayed, 422 on reuse; PostgreSQL store in the action's transaction."
       },
       "health": {
         "name": "Actuator health",

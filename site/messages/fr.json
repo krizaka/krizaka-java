@@ -393,7 +393,7 @@
       },
       "maven": {
         "title": "Versions",
-        "text": "Les builds vont dans notre dépôt Maven, pour nos produits. Une version publique sera annoncée ici."
+        "text": "Une version publique sera annoncée ici."
       },
       "ui": {
         "title": "Krizaka UI",
@@ -469,7 +469,7 @@
       },
       "idempotency-keys": {
         "name": "Idempotency-Key HTTP",
-        "note": "Au plus une fois par clé, rejeu avec Idempotent-Replayed, 422 en cas de réutilisation ; stockage PostgreSQL dans la transaction de l'action. Promu depuis Sovkora."
+        "note": "Au plus une fois par clé, rejeu avec Idempotent-Replayed, 422 en cas de réutilisation ; stockage PostgreSQL dans la transaction de l'action."
       },
       "health": {
         "name": "Santé Actuator",

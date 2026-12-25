@@ -14,10 +14,10 @@ import org.springframework.boot.context.properties.bind.ConstructorBinding;
  *
  * <pre>{@code
  * krizaka:
- *   observability: { product: sovkora, service: conversation, version: "@project.version@" }
+ *   observability: { product: acme, service: conversation, version: "@project.version@" }
  * }</pre>
  *
- * @param product Product the service belongs to, e.g. 'sovkora'. Required: tagged on every meter.
+ * @param product Product the service belongs to, e.g. 'acme'. Required: tagged on every meter.
  * @param service Short name of the service within its product, e.g. 'conversation'. Required:
  *     tagged on every meter.
  * @param version Version of the running build, usually filtered in by the build

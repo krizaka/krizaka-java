@@ -10,7 +10,7 @@
 
     <artifactId>krizaka-idempotency</artifactId>
     <name>Krizaka Idempotency</name>
-    <description>HTTP Idempotency-Key, written once: an action runs at most once per key, a retry with the same key and request replays the stored response, the same key with another request is a 422 Problem Details; PostgreSQL or in-memory store, observed. Promoted from Sovkora (ADR-083).</description>
+    <description>HTTP Idempotency-Key, written once: an action runs at most once per key, a retry with the same key and request replays the stored response, the same key with another request is a 422 Problem Details; PostgreSQL or in-memory store, observed.</description>
 
     <dependencies>
         <dependency>

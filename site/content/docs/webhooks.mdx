@@ -12,13 +12,13 @@ description: krizaka-webhooks — sign, send and verify webhooks the Standard We
 
 A webhook is an unauthenticated POST until you check who sent it. The kit signs and verifies them the
 [Standard Webhooks](https://www.standardwebhooks.com) way — `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64
-HMAC-SHA256>` — so a receiver can use any off-the-shelf library. Promoted from Sovkora and the notifications service.
+HMAC-SHA256>` — so a receiver can use any off-the-shelf library. Promoted from the notifications service.
 
 ## Receive
 
 ```yaml
 krizaka:
-  webhooks.receiving.secrets: whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw   # the current one first; a list or comma-separated
+  webhooks.receiving.secrets: ${WEBHOOK_SECRET}   # the current one first; a list or comma-separated
 ```
 
 ```java

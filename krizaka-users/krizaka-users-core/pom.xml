@@ -11,7 +11,7 @@
 
     <artifactId>krizaka-users-core</artifactId>
     <name>krizaka-users-core</name>
-    <description>Sovkora Identity and Access Management Domain</description>
+    <description>Identity and Access Management Domain</description>
 
     <dependencies>
         <!-- Internal Modules -->

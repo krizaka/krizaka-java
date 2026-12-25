@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CONFIG_REPOSITORIES, checkReference } from "../scripts/gen-configuration.mjs";
+import { productNamedIn } from "../scripts/check-content.mjs";
 
 // The configuration reference (scripts/gen-configuration.mjs, `npm run gen`): generated from each repository's metadata.
 const data = JSON.parse(readFileSync(new URL("../lib/generated/configuration.json", import.meta.url), "utf8"));
@@ -29,4 +30,9 @@ test("a reference that names another repository, repeats a property or keeps Jav
   assert.throws(() => checkReference(reference([{ ...p, description: "the {@code x}" }]), "krizaka-x"), /written for the reader/);
   assert.throws(() => checkReference(reference([{ ...p, name: "spring.x" }]), "krizaka-x"), /not a krizaka/);
   assert.equal(checkReference(reference([p]), "krizaka-x").modules.length, 1);
+});
+
+test("no property description names a product", () => {
+  const named = properties.filter((p) => productNamedIn(p.description)).map((p) => `${p.name}: ${p.description}`);
+  assert.deepEqual(named, []);
 });

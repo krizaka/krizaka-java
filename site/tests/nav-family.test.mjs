@@ -13,7 +13,7 @@ test("the bar links this site and its source only: the family is in the footer",
 });
 
 test("the strip reads the family table of @krizaka/org: no typed member, no typed address", () => {
-  const strip = read("app/components/FamilyStrip.tsx");
+  const strip = read("app/components/FamilyStrip.tsx") + read("lib/family.ts");
   assert.match(strip, /import \{ family \} from "@krizaka\/org"/);
   assert.doesNotMatch(strip, /https?:\/\//);
   const shown = family.filter((member) => ["krizaka", "sovkora", "verikora", "folioviv", "kridoc", "agents"].includes(member.id) || ["blog", "library"].includes(member.kind));

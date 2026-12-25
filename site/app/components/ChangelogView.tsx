@@ -7,7 +7,7 @@ import { repositoryVersion } from "@/lib/model";
 import { ChangelogBody } from "./ChangelogBody";
 import { DOCS_CONTENT } from "./SiteRoot";
 
-/** `/changelog/` and `/fr/changelog/` (changelog template), inside the docs layout: the releases of Krizaka Java, read from GitHub at
+/** `/en/changelog/` and `/fr/changelog/` (changelog template), inside the docs layout: the releases of Krizaka Java, read from GitHub at
     build. It is no guide, so it takes the layout's `main` area and the target of the skip link itself. */
 export async function ChangelogView({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);

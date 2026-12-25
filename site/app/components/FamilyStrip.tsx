@@ -1,27 +1,6 @@
-import { family } from "@krizaka/org";
-import { type MarkId, ProductLogo } from "@krizaka/ui";
+import { ProductLogo } from "@krizaka/ui";
+import { homeOf, marked, plain } from "@/lib/family";
 import type { TranslationDictionary } from "@/lib/i18n";
-
-type Member = (typeof family)[number];
-
-/** The marks Krizaka UI draws (`ProductLogo`): a member of the family with one of these ids has a mark of its own. */
-const MARKS: readonly MarkId[] = ["krizaka", "sovkora", "verikora", "folioviv", "kridoc", "agents"];
-const hasMark = (member: Member): member is Member & { id: MarkId } => (MARKS as readonly string[]).includes(member.id);
-/** The sites that wear the Krizaka mark. Krizaka Lab (`kind: "lab"`) is in neither row (krizaka-internal#8031, decision 12). */
-const WEARS_THE_KRIZAKA_MARK: readonly string[] = ["blog", "library"];
-/* Gap L13: @krizaka/org marks Krizaka Agents private, which keeps it out of `org.family`; its site is public (krizaka-internal#8031,
-   decision 6). The strip reads the whole table and names the one member it shows against that flag. */
-const SHOWN_BY_DECISION: readonly string[] = ["agents"];
-const isShown = (member: Member) => member.visibility === "public" || SHOWN_BY_DECISION.includes(member.id);
-
-const marked = family.filter(hasMark).filter(isShown);
-const plain = family.filter((member) => !hasMark(member) && WEARS_THE_KRIZAKA_MARK.includes(member.kind) && isShown(member));
-
-/** A member is linked by its public home, never by a repository. */
-function homeOf(member: Member): string {
-  if (!member.urls.site) throw new Error(`@krizaka/org gives ${member.id} no site`);
-  return member.urls.site;
-}
 
 /* Each entry carries its own 8 px of side padding: a short name (« Blog ») still makes a 44 px target and the gaps stay even. */
 const ITEM = "inline-flex min-h-11 min-w-11 items-center gap-2 px-2 text-body-sm";

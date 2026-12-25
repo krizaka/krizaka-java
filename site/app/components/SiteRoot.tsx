@@ -25,7 +25,7 @@ export const DOCS_CONTENT = "nd-page";
 
 type SiteRootProps = Readonly<{ locale: Locale; head?: ReactNode; children: ReactNode }>;
 
-/* The document of one language (the two root layouts, app/(en) and app/fr, are this) in the product register: its two faces, no
+/* The document of one language (the two root layouts, app/en and app/fr, are this) in the product register: its two faces, no
    brand class, and the theme of the system unless the reader chose one (`kz-theme`, no flash). */
 export default function SiteRoot({ locale, head, children }: SiteRootProps) {
   const { chrome, map } = getDictionary(locale);

@@ -1,19 +1,20 @@
 import type { MetadataRoute } from "next";
+import { DEFAULT_LOCALE, getDictionary, localizedPath } from "@/lib/i18n";
+import { ICONS } from "@/lib/seo";
+import { lightColours } from "@/lib/share";
 
 export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
+  const { name } = getDictionary(DEFAULT_LOCALE).site;
+  const { surface0 } = lightColours();
   return {
-    name: "Krizaka Java",
-    short_name: "Krizaka Java",
-    start_url: "/",
+    name,
+    short_name: name,
+    start_url: localizedPath(DEFAULT_LOCALE, "/"),
     display: "standalone",
-    background_color: "#0d0d0f",
-    theme_color: "#0d0d0f",
-    icons: [
-      { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
-      { src: "/icon1.png", sizes: "192x192", type: "image/png" },
-      { src: "/icon2.png", sizes: "512x512", type: "image/png" },
-    ],
+    background_color: surface0,
+    theme_color: surface0,
+    icons: ICONS.app,
   };
 }

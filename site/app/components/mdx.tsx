@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ComponentProps } from "react";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
-import { format, getDictionary, type Locale } from "@/lib/i18n";
+import { format, getDictionary, localizedPath, type Locale } from "@/lib/i18n";
 import { buildingBlocksMap, checkFocus } from "@/lib/model";
 import { checkArtifact } from "@/lib/configuration";
 import { mavenVersion } from "@/lib/versions";
@@ -21,8 +21,8 @@ export function getMdxComponents(locale: Locale): MDXComponents {
   const Anchor = defaultMdxComponents.a;
   return {
     ...defaultMdxComponents,
-    // A link to another page of the documentation stays in the reader's language (/web → /fr/web).
-    a: ({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => <Anchor href={href?.startsWith("/") && !href.startsWith("//") ? `${locale === "fr" ? "/fr" : ""}${href}` : href} {...props} />,
+    // A link to another page of the documentation stays in the reader's language (/web → /fr/web/).
+    a: ({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => <Anchor href={href?.startsWith("/") && !href.startsWith("//") ? localizedPath(locale, href) : href} {...props} />,
     BuildingBlocksMap: ({ focus }: { focus?: string }) => (
       <div className="not-prose" style={{ margin: "24px 0 32px" }}>
         <BuildingBlocksMap data={buildingBlocksMap()} focus={focus ? checkFocus(focus) : undefined} />

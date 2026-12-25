@@ -19,6 +19,6 @@ test("the built site claims only what Central lists", () => {
   for (const kind of KINDS) assert.ok(files.some(([file]) => file.endsWith(kind)), `no ${kind} file is built`);
   const found = files.filter(([file]) => !PAST.test(file)).flatMap(([file, text]) => claimsWithoutVersion(textOf(file, text), versions).map((claim) => `${file}: ${claim}`));
   assert.deepEqual(found, [], "a claim with no version Maven Central lists beside it");
-  const home = files.find(([file]) => file === "index.html")[1];
-  assert.match(textOf("index.html", home), /BOM on Maven Central \d+\.\d+\.\d+/, "the home does state its version");
+  const home = files.find(([file]) => file === "en/index.html")[1];
+  assert.match(textOf("en/index.html", home), /BOM on Maven Central \d+\.\d+\.\d+/, "the home does state its version");
 });

@@ -1,0 +1,35 @@
+{
+  "pages": [
+    "/",
+    "/app-config/",
+    "/architecture/",
+    "/billing/",
+    "/build/",
+    "/changelog/",
+    "/configuration/",
+    "/events/",
+    "/features/",
+    "/idempotency/",
+    "/map/",
+    "/messaging/",
+    "/notifications/",
+    "/observability/",
+    "/openapi/",
+    "/persistence/",
+    "/ratelimit/",
+    "/security/",
+    "/start/",
+    "/users/",
+    "/web/",
+    "/webhooks/"
+  ],
+  "files": {
+    "/changelog/feed.xml": "/en/changelog/feed.xml",
+    "/og.png": "/en/share.png",
+    "/favicon.svg": "/marks/krizaka-small-light.svg",
+    "/icon.png": "/marks/krizaka-192.png",
+    "/icon1.png": "/marks/krizaka-192.png",
+    "/icon2.png": "/marks/krizaka-512.png",
+    "/apple-icon.png": "/marks/krizaka-180.png"
+  }
+}

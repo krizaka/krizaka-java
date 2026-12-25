@@ -57,12 +57,17 @@
   parent POM, the BOM) and is the one that releases first. Decision of 2026-10-14: each thing Krizaka does has its site,
   named like it and built from its repository — `www.krizaka.com` is the company, `ui.krizaka.com` Krizaka UI,
   **`java.krizaka.com` this**. A static Next.js export (`output: "export"`, no server) with Fumadocs, `@krizaka/ui`,
-  `@krizaka/tokens`, `@krizaka/fonts`; dark and light, English at `/` and French at `/fr/`.
+  `@krizaka/tokens`, `@krizaka/fonts`; dark and light, English under `/en/` and French under `/fr/`.
 - **The site wears the product register** (`<html data-surface="product">`): the frame is `SiteBar`, `SiteFoot` and `FamilyStrip`
   in `site/app/components/`, put around a page by `Frame` (`SiteRoot.tsx`); the family's names and addresses come from
   `@krizaka/org`. The theme follows the system until the reader chooses one. No product is named outside the family strip.
   The skip link leads to `#content`, and in the documentation to `#nd-page`, Fumadocs' article: a page there that is not a guide
   gives that id to its own `main` (`ChangelogView.tsx`).
+- **`site/lib/locale.ts` is the one place that knows the prefix** of an address. English had none until krizaka-internal#8134: each
+  address of that time is in `site/tests/former-addresses.json`, and `scripts/postbuild.mjs` writes the small page that leads it to
+  `/en/`, or keeps a copy of a former file (the feed, the share image, the icons). Keep each line while its page exists.
+- **The icons are the official drawings** (`site/public/marks/`, their sha256 in `tests/share.test.mjs`); the PNG files are drawn from
+  `krizaka-light.svg` by `scripts/draw-icons.mjs`. The share image of each language says the hero's sentence (`site/lib/share.ts`).
 - **The home shows what the build read**: the BOM Maven Central lists, the platform of the parent POM (`scripts/gen-proof.mjs`),
   and the lines of one test of `krizaka-web` (`scripts/gen-example.mjs`), linked at the commit being built. Rename or move that
   test and the build stops: update `TEST` in that script. « Maven Central » is said only beside a version it lists.
@@ -150,7 +155,7 @@ How a Java module is written, order of work first. Each rule points to the test 
 The contract is defined once, in krizaka-com `AGENTS.md` §2.4, and checked here by `krizaka-seo-family` (the bin of `@krizaka/config`, never copied;
 its tests live there).
 
-This site (java.krizaka.com) is **indexed**: robots.txt allows the shared AI-crawler list (`site/app/robots.ts`), the sitemap is dated by the build, `llms.txt` and `llms-full.txt` are written by `scripts/postbuild.mjs` (with the family links), every page carries an Open Graph image (`/og.png`) and JSON-LD (WebSite + SoftwareSourceCode + TechArticle) whose publisher is the Krizaka Organization `https://www.krizaka.com/#organization`. CI serves `out/` and runs the guard (`.github/workflows/site.yml`). No SearchAction: the search is a dialog over a static index, with no search URL.
+This site (java.krizaka.com) is **indexed**: robots.txt allows the shared AI-crawler list (`site/app/robots.ts`), the sitemap is dated by the build, `llms.txt` and `llms-full.txt` are written by `scripts/postbuild.mjs` (with the family links), every page carries the share image of its language (`/en/share.png`, `/fr/share.png`) and JSON-LD (WebSite + SoftwareSourceCode + TechArticle) whose publisher is the Krizaka Organization `https://www.krizaka.com/#organization`. CI serves `out/` and runs the guard (`.github/workflows/site.yml`). No SearchAction: the search is a dialog over a static index, with no search URL.
 
 ## Before you open or update a pull request (coding agents)
 

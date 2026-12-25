@@ -20,7 +20,7 @@ test("every page wears the product register", () =>
       assert.match(html, /Technologies Krizaka Inc\. · NEQ \d{10} · Montréal/, `${file}: the library's legal line`);
       assert.doesNotMatch(html, /data-bird="|data-paper="|kz-paper|Fig\.\s*\d/, `${file}: no bird, no ruled paper`);
     }
-    for (const path of ["/", "/fr/start/", lostIn("en")]) {
+    for (const path of ["/en/", "/fr/start/", lostIn("en")]) {
       const page = await open({ path });
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundImage), "none", `${path}: a plain ground`);
     }
@@ -43,7 +43,7 @@ const shownTheme = (page) =>
 test("the theme follows the system", () =>
   withSite(async (open) => {
     for (const colorScheme of THEMES) {
-      for (const path of ["/", "/fr/start/", lostIn("fr")]) {
+      for (const path of ["/en/", "/fr/start/", lostIn("fr")]) {
         const { light, ground, around } = await shownTheme(await open({ path, colorScheme }));
         assert.equal(light, colorScheme === "light", `${path} in a ${colorScheme} system`);
         assert.deepEqual(around, [ground], `${path}: one theme-color, the page's own ground in ${colorScheme}`);
@@ -71,7 +71,7 @@ test("the two faces are the ones of the register", () =>
   withSite(async (open) => {
     for (const [path, titles, texts] of [
       ["/fr/", ["h1", "main h2:not(.sr-only)", "header a"], ["main p", "main li span", "footer li a"]],
-      ["/start/", ["header a"], ["article p", "footer li a"]],
+      ["/en/start/", ["header a"], ["article p", "footer li a"]],
       [lostIn("en"), ["h1", "header a"], ["main h1 + p", "footer li a"]],
     ]) {
       const page = await open({ path });
@@ -116,7 +116,7 @@ test("the targets of the frame are large enough", () =>
     for (const path of [addressOf("en"), addressOf("fr"), addressOf("fr", "start"), lostIn("fr")]) {
       for (const width of [360, 1440]) {
         const page = await open({ path, width });
-        const locale = path.startsWith("/fr/") ? "fr" : "en";
+        const locale = LOCALES.find((one) => path.startsWith(`/${one}/`));
         if (width === 360) await page.locator(`button[aria-label="${words(locale).bar.open}"]:visible`).click();
         const targets = await targetsOf(page);
         // The bar (brand, three sections, search, source, theme, language) and the footer (ten of the family, three of this site,

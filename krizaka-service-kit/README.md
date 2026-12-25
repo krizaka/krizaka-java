@@ -2,8 +2,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/krizaka/.github/main/profile/assets/krizaka-dark.svg">
-  <img src="https://raw.githubusercontent.com/krizaka/.github/main/profile/assets/krizaka-light.svg" alt="Krizaka" width="96">
+  <source media="(prefers-color-scheme: dark)" srcset="https://krizaka-assets.b-cdn.net/brand/krizaka/mark-dark.svg?v=57c6a8272f">
+  <img src="https://krizaka-assets.b-cdn.net/brand/krizaka/mark-light.svg?v=c455b3769d" alt="Krizaka" width="96">
 </picture>
 
 # Krizaka Service Kit

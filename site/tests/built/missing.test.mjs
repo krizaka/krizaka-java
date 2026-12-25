@@ -10,7 +10,8 @@ test("the 404 speaks the language of the address", () =>
   withSite(async (open) => {
     for (const locale of LOCALES) {
       const { notFound, bar } = words(locale);
-      for (const path of [lostIn(locale), addressOf(locale, "deeper/no-such-page")]) {
+      // An address with no language has the 404 in English, the language of the addresses that had none.
+      for (const path of [lostIn(locale), addressOf(locale, "deeper/no-such-page"), ...(locale === "en" ? ["/no-such-page/"] : [])]) {
         const page = await open({ path });
         assert.equal(await page.evaluate(() => document.documentElement.lang), locale, path);
         assert.deepEqual(await visible(page, "h1").allTextContents(), [notFound.title]);

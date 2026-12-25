@@ -12,14 +12,23 @@ const KINDS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 
 export const LOCALES = ["en", "fr"];
 export const THEMES = ["light", "dark"];
-/** The address of a page in a language: the English site is the root. */
-export const addressOf = (locale, slug = "") => `${locale === "fr" ? "/fr/" : "/"}${slug && `${slug}/`}`;
+export const SITE_URL = "https://java.krizaka.com";
+/** The address of a page in a language. */
+export const addressOf = (locale, slug = "") => `/${locale}/${slug && `${slug}/`}`;
 /** An address with no page, in each language. */
 export const lostIn = (locale) => addressOf(locale, "no-such-page");
 
 export const words = (locale) => JSON.parse(readFileSync(join(SITE, "messages", `${locale}.json`), "utf8"));
 /** What Maven Central listed when the site was built. */
 export const central = () => JSON.parse(readFileSync(join(SITE, "lib/generated/maven-versions.json"), "utf8"));
+
+/** What answered before both languages had a prefix: the English pages, and the files with the one each is a copy of. The French
+    addresses have not moved. */
+export const former = JSON.parse(readFileSync(join(SITE, "tests/former-addresses.json"), "utf8"));
+
+/** A built file, as text or, without an encoding, as bytes. */
+export const built = (path, encoding = "utf8") => readFileSync(join(OUT, path), encoding);
+export const isBuilt = (path) => isFile(join(OUT, path));
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]));
 
@@ -28,7 +37,9 @@ export function builtFiles(kinds) {
   if (!existsSync(join(OUT, "index.html"))) throw new Error("nothing is built: run `npm run build` first");
   return walk(OUT).filter((file) => kinds.includes(extname(file))).map((file) => [relative(OUT, file), readFileSync(file, "utf8")]);
 }
-export const builtPages = () => builtFiles([".html"]);
+const REDIRECTS = new Set(former.pages.map((path) => `${path.slice(1)}index.html`));
+/** The pages a visitor reads: every built page but the redirects of the former addresses. */
+export const builtPages = () => builtFiles([".html"]).filter(([file]) => !REDIRECTS.has(file));
 
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
@@ -53,7 +64,7 @@ async function serveBuilt() {
 export async function withSite(check) {
   const site = await serveBuilt();
   const browser = await chromium.launch();
-  const open = async ({ path = "/", theme, colorScheme = "light", width = 1440, height = 900, javaScriptEnabled = true }) => {
+  const open = async ({ path = addressOf("en"), theme, colorScheme = "light", width = 1440, height = 900, javaScriptEnabled = true }) => {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", colorScheme, javaScriptEnabled });
     if (theme) await context.addInitScript((value) => localStorage.setItem("kz-theme", value), theme);
     const page = await context.newPage();

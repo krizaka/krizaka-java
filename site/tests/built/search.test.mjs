@@ -4,7 +4,7 @@ import { addressOf, withSite, words } from "./built-site.mjs";
 
 /* The dialog of the bar over the full-text index of the site: a word that is in the body of a guide, not in its title. */
 const ASKED = [
-  { locale: "en", key: "/", word: "backoff", guide: /^\/(?!fr\/)[a-z-]+\// },
+  { locale: "en", key: "/", word: "backoff", guide: /^\/en\/[a-z-]+\// },
   { locale: "fr", key: "Control+k", word: "destinataire", guide: /^\/fr\/[a-z-]+\// },
 ];
 

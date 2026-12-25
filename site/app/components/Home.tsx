@@ -1,198 +1,132 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
-import { CheckIcon, ExternalIcon, ForwardIcon, GlobeIcon, MessageIcon, PackIcon, SettingsIcon, ShieldIcon, EyeIcon, StudioIcon, BookmarkIcon, LinkIcon, ClockIcon } from "@krizaka/icons";
 import { Button } from "@krizaka/ui/button";
-import { ArgumentCard } from "@krizaka/ui/argument-card";
-import { CardGrid } from "@krizaka/ui/card-grid";
-import { ComparisonTable } from "@krizaka/ui/comparison-table";
-import { LandingPage } from "@krizaka/ui/landing-page";
-import { LinkCard } from "@krizaka/ui/link-card";
-import { Mascot } from "@krizaka/ui/mascots";
-import { SpecimenTag } from "@krizaka/ui/specimen-tag";
-import { NumberTicker } from "@krizaka/ui/number-ticker";
+import { CodeBlock, CodeTabs } from "@krizaka/ui/code-block";
+import { DescriptionList } from "@krizaka/ui/description-list";
 import { Section } from "@krizaka/ui/page";
-import { format, getDictionary, localizedPath, type Locale } from "@/lib/i18n";
-import type { FamilyId } from "@/lib/families";
-import { counts, families } from "@/lib/home";
-import { proof, roundedDown } from "@/lib/proof";
-import { proofState } from "@/lib/proof-state";
-import { RELEASES_URL, REPOSITORY_URL } from "@/lib/site";
-import { repositoryVersion } from "@/lib/model";
-import StartProject from "./StartProject";
+import { PageHero } from "@krizaka/ui/page-hero";
+import example from "@/lib/generated/example.json";
+import { homeContent } from "@/lib/home";
+import { format, getDictionary, localizedPath, type Locale, type TranslationDictionary } from "@/lib/i18n";
+import { buildingBlocksMap, repositoryVersion } from "@/lib/model";
+import { proof } from "@/lib/proof";
+import { LICENSE, REPOSITORY_URL } from "@/lib/site";
+import { mavenVersions, publishedBom } from "@/lib/versions";
+import ModuleRows from "./ModuleRows";
+import { Sentences, Split, State } from "./parts";
+import { Frame } from "./SiteRoot";
 
-/* The home of java.krizaka.com, on the landing template of @krizaka/ui: a split hero (the promise, and the « start a
-   project » generator — pick the building blocks, copy the BOM import and the dependencies for Maven or Gradle), the facts
-   read at build, why (three pillars), the families of building blocks (what each service no longer writes), the
-   proof (who runs on it, the tests), an honest comparison, the ways on. Every figure is data (the POMs, the
-   repositories' tests); every word is a message. */
+/* The home of java.krizaka.com, as on the boards: the promise and the state of the library, the lines that import the BOM with the
+   facts read at build, an example that is a test's own lines, the six modules, three principles, the way in. Every word is a
+   message; every version is read (lib/home.ts). */
 
-const ICONS: Record<FamilyId, typeof GlobeIcon> = { web: GlobeIcon, security: ShieldIcon, messaging: MessageIcon, observability: EyeIcon, appConfig: SettingsIcon, testing: CheckIcon };
-const COMPARE_ROWS = ["errors", "security", "messaging", "observability", "freedom"] as const;
-const LICENSE = "Apache-2.0";
-const UI_URL = "https://ui.krizaka.com";
+type Words = TranslationDictionary["home"];
+type Install = ReturnType<typeof homeContent>["install"];
 
-export default function Home({ locale }: { locale: Locale }) {
-  const dict = getDictionary(locale);
-  const t = dict.home;
-  const path = (p: string) => localizedPath(locale, p);
-  const bom = repositoryVersion("krizaka-bom");
-  const { platform, tests, services } = proof();
-  const { modules } = counts();
-  const blocks = families();
-  const state = proofState(services);
-  const proofWords = state.showServices ? t.proof : { ...t.proof, ...t.proof.testsOnly };
+/** The room above and under the hero, by the knobs of `PageHero`. */
+const HERO_ROOM = { "--kz-hero-top": "clamp(2.5rem, 7vw, 5rem)", "--kz-hero-bottom": "0.5rem" } as CSSProperties;
 
+/** The one action of the page, the same in the hero and at the end. */
+function Start({ locale, label }: Readonly<{ locale: Locale; label: string }>) {
   return (
-    <main id="nd-page" className="jh-home">
-      <LandingPage
-        eyebrow={t.hero.eyebrow}
-        title={t.hero.title}
-        lead={t.hero.lead}
-        actions={
-          <>
-            <Button asChild variant="primary" size="lg">
-              <Link href={path("/start")}>
-                {t.hero.start} <ForwardIcon size={16} aria-hidden />
-              </Link>
-            </Button>
-            <Button asChild variant="secondary" size="lg">
-              <Link href={path("/map")}>{t.hero.map}</Link>
-            </Button>
-            <SpecimenTag
-              className="jh-specimen"
-              mount="pin"
-              titleAs="p"
-              code={bom}
-              title={t.specimen.title}
-              fields={[
-                { label: t.specimen.modules, value: modules },
-                { label: t.specimen.java, value: platform.java },
-                { label: t.specimen.boot, value: platform.springBootMinor },
-                { label: t.specimen.license, value: LICENSE },
-              ]}
-              footer={
-                <>
-                  <Link href={path("/start")}>{t.specimen.repository}</Link> · <a href={REPOSITORY_URL}>{t.specimen.source}</a>
-                </>
-              }
-            />
-          </>
-        }
-        visualLabel={t.project.label}
-        visual={<StartProject locale={locale} />}
-        featuresHeading={{ eyebrow: t.pillars.eyebrow, title: t.pillars.title, lead: t.pillars.lead }}
-        features={[
-          { id: "bom", size: "lg", icon: <PackIcon size={22} />, title: t.pillars.bom.title, text: t.pillars.bom.text },
-          { id: "proven", size: "md", icon: <CheckIcon size={22} />, title: t.pillars.proven.title, text: t.pillars.proven.text },
-          { id: "capabilities", size: "md", icon: <StudioIcon size={22} />, title: t.pillars.capabilities.title, text: t.pillars.capabilities.text },
-        ]}
-        closing={{
-          title: t.closing.title,
-          body: t.closing.body,
-          actions: (
-            <>
-              <Button asChild variant="primary" size="lg">
-                <Link href={path("/start")}>{t.closing.start}</Link>
-              </Button>
-              <Button asChild variant="secondary" size="lg">
-                <a href={REPOSITORY_URL}>
-                  {t.closing.source} <ExternalIcon size={16} aria-hidden />
-                </a>
-              </Button>
-            </>
-          ),
-        }}
-      >
-        <Section id="families" eyebrow={t.families.eyebrow} title={t.families.title} lead={t.families.lead} reveal divider>
-          <CardGrid min={290} columns={3}>
-            {blocks.map((f) => {
-              const Icon = ICONS[f.id];
-              const words = t.families[f.id];
-              return (
-                <ArgumentCard
-                  key={f.id}
-                  id={`family-${f.id}`}
-                  icon={<Icon size={22} aria-hidden />}
-                  title={words.title}
-                  meta={f.starter ?? f.module}
-                  mark={f.bird ? <Mascot bird={f.bird} size={40} animated={false} /> : undefined}
-                  hook={{ label: t.families.hookLabel, text: words.hook }}
-                  facts={[{ label: format(t.families.version, { version: f.version }), tone: "ok" }]}
-                  more={{ href: path(f.guide), label: t.families.details }}
-                  linkAs={Link}
-                />
-              );
-            })}
-          </CardGrid>
-        </Section>
+    <Button asChild variant="primary" size="lg" className="justify-self-start">
+      <Link href={localizedPath(locale, "/start")}>{label}</Link>
+    </Button>
+  );
+}
 
-        <Section id="proof" eyebrow={t.proof.eyebrow} title={proofWords.title} lead={proofWords.lead} reveal divider>
-          <div className="jh-proof">
-            <dl className="jh-figures">
-              <div>
-                <dt>{t.proof.tests}</dt>
-                <dd>
-                  <NumberTicker value={roundedDown(tests.total)} locale={locale} />+
-                </dd>
-              </div>
-              <div>
-                <dt>{t.proof.real}</dt>
-                <dd>
-                  <NumberTicker value={roundedDown(tests.realInfrastructure, 10)} locale={locale} />+
-                </dd>
-              </div>
-              {state.showServices && (
-                <div>
-                  <dt>{t.proof.services}</dt>
-                  <dd>
-                    <NumberTicker value={services.length} locale={locale} />
-                  </dd>
-                </div>
-              )}
-            </dl>
-            {state.showServices && (
-              <ul className="jh-services" aria-label={t.proof.listLabel}>
-                {services.map((s) => (
-                  <li key={s.id}>
-                    <code>{s.id}</code>
-                    <span>{s.artifacts.length === 1 ? t.proof.usesOne : format(t.proof.uses, { count: s.artifacts.length })}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <p className="jh-more">
-            {t.proof.domain} <Link href={path("/map")}>{t.proof.domainLink} →</Link>
-          </p>
-        </Section>
+function Hero({ locale, words, state }: Readonly<{ locale: Locale; words: Words["hero"]; state: readonly string[] }>) {
+  return (
+    <PageHero
+      className="lib-hero"
+      backdrop="none"
+      style={HERO_ROOM}
+      title={
+        <>
+          <span className="block">{words.promise}</span> <span className="block">{words.result}</span>
+        </>
+      }
+      aside={
+        <div className="grid max-w-120 gap-4">
+          <p className="m-0 text-body-lg text-fg-secondary">{words.lead}</p>
+          <State sentences={state} />
+          <Start locale={locale} label={words.action} />
+        </div>
+      }
+    />
+  );
+}
 
-        <Section id="compare" eyebrow={t.compare.eyebrow} title={t.compare.title} lead={t.compare.lead} reveal divider>
-          <ComparisonTable
-            label={t.compare.label}
-            topicLabel={t.compare.topic}
-            highlight="krizaka"
-            columns={[
-              { id: "plain", label: t.compare.plain },
-              { id: "krizaka", label: t.compare.krizaka },
-            ]}
-            rows={COMPARE_ROWS.map((id) => ({
-              id,
-              topic: t.compare.rows[id].topic,
-              answers: { plain: t.compare.rows[id].plain, krizaka: t.compare.rows[id].krizaka },
-            }))}
-          />
-        </Section>
+type InstallLinesProps = Readonly<{ install: Install; facts: ReturnType<typeof homeContent>["facts"]; factsLabel: string; copy: { copyLabel: string; copiedLabel: string } }>;
 
-        <Section id="go" eyebrow={t.go.eyebrow} title={t.go.title} reveal divider>
-          <CardGrid min={260} columns={3}>
-            <LinkCard href={path("/start")} linkAs={Link} icon={<StudioIcon size={22} aria-hidden />} title={t.go.guides.title} description={t.go.guides.text} />
-            <LinkCard href={path("/map")} linkAs={Link} icon={<LinkIcon size={22} aria-hidden />} title={t.go.map.title} description={t.go.map.text} />
-            <LinkCard href={path("/changelog")} linkAs={Link} icon={<ClockIcon size={22} aria-hidden />} title={t.go.changelog.title} description={t.go.changelog.text} />
-            <LinkCard href={REPOSITORY_URL} icon={<BookmarkIcon size={22} aria-hidden />} title={t.go.source.title} description={t.go.source.text} />
-            <LinkCard href={RELEASES_URL} icon={<PackIcon size={22} aria-hidden />} title={t.go.maven.title} description={t.go.maven.text} />
-            <LinkCard href={UI_URL} icon={<GlobeIcon size={22} aria-hidden />} title={t.go.ui.title} description={t.go.ui.text} />
-          </CardGrid>
-        </Section>
-      </LandingPage>
-    </main>
+/** The lines to copy, and beside them what the build read: the BOM on the registry, the platform, the licence. */
+function InstallLines({ install, facts, factsLabel, copy }: InstallLinesProps) {
+  return (
+    <Section aria-labelledby="install" spacing="sm">
+      <h2 id="install" className="sr-only">
+        {install.label}
+      </h2>
+      <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" data-block="install">
+        <div className="min-w-0">
+          <CodeTabs label={install.label} tabs={install.samples.map(({ id, label, ...sample }) => ({ id, label, content: <CodeBlock {...sample} {...copy} /> }))} />
+          <p className="mt-3 mb-0 max-w-[70ch] text-caption text-fg-secondary">{install.note}</p>
+        </div>
+        {/* Gap 13 (krizaka-internal#8090): DescriptionList has one size, made for a details panel; the pairs take the page's reading sizes. */}
+        <DescriptionList
+          aria-label={factsLabel}
+          className="gap-0 self-start divide-y divide-border-default border-y border-border-default [&>div]:py-3.5 [&_dd]:mt-1 [&_dd]:text-body-lg [&_dt]:text-body-sm"
+          items={facts}
+        />
+      </div>
+    </Section>
+  );
+}
+
+/** The lines of the test, linked to where they are at the commit being built (scripts/gen-example.mjs). */
+function Example({ words, copy }: Readonly<{ words: Words["example"]; copy: { copyLabel: string; copiedLabel: string } }>) {
+  const source = `${REPOSITORY_URL}/blob/${example.commit}/${example.path}#L${example.first}-L${example.last}`;
+  return (
+    <Split id="example" title={words.title} lead={words.lead}>
+      <figure className="m-0">
+        <CodeBlock code={example.code} language="java" file={example.file} {...copy} />
+        <figcaption className="mt-3 max-w-[70ch] text-caption text-fg-secondary">
+          <a href={source} className="text-accent-text underline underline-offset-2 hover:text-fg">
+            {format(words.source, { module: example.module, file: example.file })}
+          </a>
+        </figcaption>
+      </figure>
+    </Split>
+  );
+}
+
+export default function Home({ locale }: Readonly<{ locale: Locale }>) {
+  const { home: words, chrome, site } = getDictionary(locale);
+  const copy = { copyLabel: chrome.copy, copiedLabel: chrome.copied };
+  const content = homeContent(words, {
+    bom: publishedBom(),
+    published: mavenVersions(),
+    artifacts: new Set(buildingBlocksMap().modules.map((module) => module.id)),
+    repositoryVersion: repositoryVersion("krizaka-bom"),
+    platform: proof().platform,
+    license: LICENSE,
+  });
+  const { families, pillars, closing } = words;
+  return (
+    <Frame locale={locale}>
+      <Hero locale={locale} words={words.hero} state={content.state} />
+      <InstallLines install={content.install} facts={content.facts} factsLabel={site.name} copy={copy} />
+      <Example words={words.example} copy={copy} />
+      <Section id="modules" title={families.title} lead={families.lead}>
+        <ModuleRows locale={locale} title={families.title} columns={content.modules.columns} rows={content.modules.rows} />
+        <p className="mt-4 mb-0 max-w-[70ch] text-caption text-fg-secondary">{content.modules.note}</p>
+      </Section>
+      <Split id="principles" title={pillars.title} lead={pillars.lead}>
+        <Sentences rows={[pillars.bom, pillars.proven, pillars.capabilities]} label={pillars.title} />
+      </Split>
+      <Section id="next" title={closing.title} lead={closing.lead}>
+        <Start locale={locale} label={words.hero.action} />
+        <State sentences={content.state} className="mt-5" />
+      </Section>
+    </Frame>
   );
 }

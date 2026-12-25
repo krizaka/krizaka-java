@@ -58,6 +58,14 @@
   named like it and built from its repository — `www.krizaka.com` is the company, `ui.krizaka.com` Krizaka UI,
   **`java.krizaka.com` this**. A static Next.js export (`output: "export"`, no server) with Fumadocs, `@krizaka/ui`,
   `@krizaka/tokens`, `@krizaka/fonts`; dark and light, English at `/` and French at `/fr/`.
+- **The site wears the product register** (`<html data-surface="product">`): the frame is `SiteBar`, `SiteFoot` and `FamilyStrip`
+  in `site/app/components/`, put around a page by `Frame` (`SiteRoot.tsx`); the family's names and addresses come from
+  `@krizaka/org`. The theme follows the system until the reader chooses one. No product is named outside the family strip.
+  The skip link leads to `#content`, and in the documentation to `#nd-page`, Fumadocs' article: a page there that is not a guide
+  gives that id to its own `main` (`ChangelogView.tsx`).
+- **The home shows what the build read**: the BOM Maven Central lists, the platform of the parent POM (`scripts/gen-proof.mjs`),
+  and the lines of one test of `krizaka-web` (`scripts/gen-example.mjs`), linked at the commit being built. Rename or move that
+  test and the build stops: update `TEST` in that script. « Maven Central » is said only beside a version it lists.
 - **The guides are written here** (`site/content/docs/<page>.mdx` and `<page>.fr.mdx`, listed in `meta.json` and
   `meta.fr.json`); `npm run lint` (`scripts/check-content.mjs`) fails on a page without its twin, or a French page that
   drops a code block, a version token, a component or an internal link. Every user-facing string of the chrome is in
@@ -79,7 +87,8 @@
   release the parent POM.
 - **CI** (`.github/workflows/site.yml`) lints, tests and builds on every pull request; **deployment** is DigitalOcean App
   Platform's static site `krizaka-java-site` (`.do/app.yaml`, project `krizaka`), rebuilt on every push to `main`.
-- Tests: `cd site && npm test` (`tests/*.test.mjs`). A change to a generator, a script or the content rules ships with its test.
+- Tests: `cd site && npm test` (`tests/*.test.mjs`) before the build, `npm run test:built` (`tests/built/`, in a real browser) after
+  `npm run build`: a rule about what a visitor sees goes there. A change to a generator, a script or the content rules ships with its test.
 
 ## Static rules & codemods (OpenRewrite, ArchUnit)
 

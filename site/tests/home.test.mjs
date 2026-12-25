@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { FAMILIES, FAMILY_IDS } from "../lib/families.ts";
+import { homeContent } from "../lib/home.ts";
 
 /* The home (app/(en)/page.tsx, app/fr/page.tsx): what it states is read from the POMs, Maven Central and the repositories —
    never typed — and every word is a message in both languages. */
@@ -13,16 +14,12 @@ const model = json("lib/generated/building-blocks.json");
 const central = json("lib/generated/maven-versions.json").maven;
 const ids = new Set(model.modules.map((m) => m.id));
 
-test("every family names artifacts of the POMs; the ones not on Maven Central are the ones the home must say so for", () => {
-  for (const id of FAMILY_IDS) {
-    const f = FAMILIES[id];
-    for (const artifact of [f.module, f.starter].filter(Boolean)) {
-      assert.ok(ids.has(artifact), `${id}: ${artifact} is not an artifact of the POMs`);
-    }
-  }
-  // The home says "Maven Central" only for what is there: the unpublished ones carry no version.
-  const unpublished = FAMILY_IDS.filter((i) => !central[FAMILIES[i].module]);
-  assert.ok(unpublished.every((i) => FAMILIES[i].module !== "krizaka-web"), "the web module is published");
+const sources = (published = central) => ({ bom: json("lib/generated/maven-versions.json").bom, published, artifacts: ids, repositoryVersion: "9.9.9", platform: { java: "21", springBootMinor: "4.0" }, license: "Apache-2.0" });
+
+test("every family names artifacts of the POMs; one that was never published states no version", () => {
+  for (const id of FAMILY_IDS) for (const artifact of [FAMILIES[id].module, FAMILIES[id].starter].filter(Boolean)) assert.ok(ids.has(artifact), `${id}: ${artifact} is not an artifact of the POMs`);
+  assert.deepEqual(homeContent(en.home, sources({ "krizaka-web": "1.2.3" })).modules.rows.map((row) => row.version), FAMILY_IDS.map((id) => (id === "web" ? "1.2.3" : null)));
+  assert.throws(() => homeContent(en.home, { ...sources(), artifacts: new Set(["krizaka-web"]) }), /not an artifact of the POMs/);
 });
 
 test("a starter's module is the one the family says (the model's compile relation)", () => {
@@ -36,40 +33,33 @@ test("every family has its words in both languages: a hook of 90 characters at m
   const guides = new Set(readdirGuides());
   for (const id of FAMILY_IDS) {
     for (const [lang, dict] of [["en", en], ["fr", fr]]) {
-      const f = dict.home.families[id];
-      assert.ok(f?.title && f?.hook, `${lang}: home.families.${id}`);
-      assert.ok(f.hook.length <= 90, `${lang}: the hook of ${id} has ${f.hook.length} characters`);
+      const hook = dict.home.families.hooks[id];
+      assert.ok(hook, `${lang}: home.families.hooks.${id}`);
+      assert.ok(hook.length <= 90, `${lang}: the hook of ${id} has ${hook.length} characters`);
     }
     assert.ok(guides.has(FAMILIES[id].guide.slice(1)), `${id}: the guide ${FAMILIES[id].guide} does not exist`);
   }
-});
-
-test("the birds keep their promise: a family wears one only where the bird's promise is the family's", () => {
-  assert.deepEqual(Object.fromEntries(FAMILY_IDS.filter((i) => FAMILIES[i].bird).map((i) => [i, FAMILIES[i].bird])), { security: "falcon", messaging: "pigeon" });
-});
-
-test("no mascot quote is on the home: the duck is not lent to a card", () => {
-  assert.equal("quote" in en.home, false);
-  assert.equal("quote" in fr.home, false);
-  assert.doesNotMatch(read("app/components/Home.tsx"), /MascotQuote|mascot-quote/);
-  assert.doesNotMatch(read("app/globals.css"), /\.jh-duck/);
-});
-
-test("the proof is generated: the platform from the parent POM, the tests counted, the Sovkora services listed", () => {
-  const proof = json("lib/generated/proof.json");
-  assert.match(proof.platform.java, /^\d+$/);
-  assert.match(proof.platform.springBoot, /^\d+\.\d+\.\d+$/);
-  assert.ok(proof.tests.total > 0 && proof.tests.realInfrastructure > 0 && proof.tests.realInfrastructure <= proof.tests.total);
-  assert.ok(Array.isArray(proof.sovkora.services));
-  for (const s of proof.sovkora.services) for (const a of s.artifacts) assert.ok(ids.has(a), `${s.id} uses ${a}, which is not an artifact of the POMs`);
 });
 
 test("no version, count or platform is typed in the home's messages or components", () => {
   const messages = JSON.stringify([en.home, fr.home]);
   assert.doesNotMatch(messages, /\b\d+\.\d+\.\d+\b/, "a version in a message");
   assert.doesNotMatch(messages, /Java 21|Spring Boot 4/, "the platform in a message: it comes from the parent POM");
-  const code = ["app/components/Home.tsx", "app/components/ProjectGenerator.tsx", "app/components/StartProject.tsx", "lib/project.ts"].map(read).join("\n");
+  const code = ["app/components/Home.tsx", "app/components/ModuleRows.tsx", "lib/home.ts", "app/components/ProjectGenerator.tsx", "app/components/StartProject.tsx", "lib/project.ts"].map(read).join("\n");
   assert.doesNotMatch(code, /["'`>]\s*\d+\.\d+\.\d+/, "a version in a component");
+});
+
+/* Two sentences of the validated board were not true (krizaka-internal#8133): they say what the POMs hold. */
+test("the home says of the BOM and of the starters what the POMs hold", () => {
+  const thirdParties = [...read("../krizaka-bom/pom.xml").matchAll(/<groupId>([^<]+)<\/groupId>/g)].map(([, group]) => group).filter((group) => group !== "com.krizaka");
+  assert.deepEqual(thirdParties, ["org.jspecify"], "the BOM manages one third-party entry, and none of Spring");
+  assert.ok(en.home.pillars.bom.endsWith(" It never pins a Spring version you did not choose."), en.home.pillars.bom);
+  assert.ok(fr.home.pillars.bom.endsWith(" Il n’impose jamais une version de Spring que vous n’avez pas choisie."), fr.home.pillars.bom);
+  assert.doesNotMatch(en.home.pillars.bom + fr.home.pillars.bom, /third-party|tierce/);
+
+  assert.deepEqual(FAMILY_IDS.filter((id) => FAMILIES[id].starter === null), ["testing"], "one family has no starter");
+  assert.ok(en.home.families.lead.startsWith("Six families, each a library module, with its starter when it needs one. "), en.home.families.lead);
+  assert.ok(fr.home.families.lead.startsWith("Six familles\u00a0: chacune est un module de bibliothèque, avec son starter quand il en faut un. "), fr.home.families.lead);
 });
 
 test("the home is the root, and the former root article is /start", () => {

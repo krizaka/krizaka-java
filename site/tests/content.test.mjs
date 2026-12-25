@@ -4,7 +4,6 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkContent, checkNames, productNamedIn } from "../scripts/check-content.mjs";
-import { publicationTarget } from "../lib/publication.ts";
 
 const page = (body, title = "T") => `---\ntitle: ${title}\ndescription: D\n---\n\n${body}\n`;
 function fixture(files) {
@@ -59,23 +58,19 @@ test("a guide that names a product is refused", () => {
   assert.match(out, /index\.fr\.mdx: names a product \(Verikora\)/);
 });
 
-test("a message of the guides that names a product is refused, the home's proof section apart", () => {
-  const messages = fixture({ "en.json": JSON.stringify({ features: { note: "From Folioviv." }, home: { proof: { title: "Sovkora" } } }), "fr.json": JSON.stringify({ map: { note: "Kridoc" } }) });
+test("a message of the guides that names a product or of the home that names a product is refused", () => {
+  const messages = fixture({ "en.json": JSON.stringify({ features: { note: "From Folioviv." }, home: { hero: { lead: "Sovkora" } } }), "fr.json": JSON.stringify({ map: { note: "Kridoc" } }) });
   const dir = fixture({});
-  assert.deepEqual(checkNames(dir, messages), ["messages/en.json features.note: names a product (Folioviv)", "messages/fr.json map.note: names a product (Kridoc)"]);
+  assert.deepEqual(checkNames(dir, messages), ["messages/en.json features.note: names a product (Folioviv)", "messages/en.json home.hero.lead: names a product (Sovkora)", "messages/fr.json map.note: names a product (Kridoc)"]);
 });
 
 /* A public release is not « our Maven repository »: while ci.yml deploys nowhere (krizaka-internal#3345), no text says builds
-   go to one. `home.specimen.repository` leaves with the old home (krizaka-internal#8133). */
+   go to one. */
 test("no page claims a repository the build does not publish to", () => {
-  if (publicationTarget(read("../.github/workflows/ci.yml")) !== "none") return;
+  if (!/^\s*registry:\s*none\b/m.test(read("../.github/workflows/ci.yml"))) return;
   const claim = /maven repository|d[ée]p[ôo]t maven/i;
   const texts = guides().map((f) => [f, read(`content/docs/${f}`)]);
-  for (const locale of ["en", "fr"]) {
-    const messages = JSON.parse(read(`messages/${locale}.json`));
-    delete messages.home.specimen.repository;
-    texts.push([`messages/${locale}.json`, JSON.stringify(messages)]);
-  }
+  for (const locale of ["en", "fr"]) texts.push([`messages/${locale}.json`, read(`messages/${locale}.json`)]);
   for (const source of ["scripts/postbuild.mjs", "lib/model.ts"]) texts.push([source, read(source)]);
   assert.deepEqual(texts.filter(([, text]) => claim.test(text)).map(([name]) => name), []);
 });

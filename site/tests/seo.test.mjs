@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { productNamedIn } from "../scripts/check-content.mjs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -24,9 +25,10 @@ test("every page names an Open Graph image, and the sitemap is dated by the buil
   assert.match(read("app/sitemap.ts"), /lastModified/);
 });
 
-test("llms.txt points back to the family", () => {
+test("llms.txt points back to the company and its libraries, and names no product", () => {
   const post = read("scripts/postbuild.mjs");
-  for (const url of ["https://www.krizaka.com", "https://ui.krizaka.com", "https://dev.sovkora.com", "https://dev.verikora.com", "https://dev.folioviv.com"]) assert.ok(post.includes(url), url);
+  for (const url of ["https://www.krizaka.com", "https://ui.krizaka.com", "https://github.com/krizaka/krizaka-java"]) assert.ok(post.includes(url), url);
+  assert.equal(productNamedIn(post), undefined);
 });
 
 test("the changelog pages carry JSON-LD back to the Organization (the SEO family check refuses a page without)", () => {

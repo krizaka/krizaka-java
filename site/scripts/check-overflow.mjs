@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* No horizontal overflow, measured in a real browser (Playwright) on the built site, at every width people read it at
-   (phone 360 to desktop 1440), in both languages and both themes. A page overflows when the document is wider than the
+   (phone 320 to desktop 1440), in both languages and both themes. A page overflows when the document is wider than the
    window, or when a visible element sticks out of it without sitting in a scroller made for that (a code block, a table).
    The home is the page that must never overflow; the documentation pages are checked too.
 
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { runCheck } from "./browser-views.mjs";
 
 /** The widths the site is read at, from the narrowest phone to a wide desktop. */
-export const WIDTHS = [360, 390, 768, 1024, 1440];
+export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440];
 /** The pages checked: the home in both languages first, then a guide, the map and the changelog. */
 export const PAGES = ["/", "/fr/", "/start/", "/fr/start/", "/map/", "/web/", "/changelog/"];
 export const THEMES = ["dark", "light"];

@@ -10,7 +10,7 @@ real PostgreSQL and RabbitMQ. Everything is built under `com.krizaka` (Apache-2.
 
 ## Where the artifacts are
 
-Builds go to our own Maven repository, which is private: it serves our products. Nothing new is published to a public registry for now, and a public release will be announced on the [releases page](https://github.com/krizaka/krizaka-java/releases). The generator below prints the versions of the last release.
+Nothing new is published to a public registry for now, and a public release will be announced on the [releases page](https://github.com/krizaka/krizaka-java/releases). The generator below prints the versions of the last release.
 
 ## Start with the BOM and the starters
 
@@ -60,7 +60,7 @@ krizaka:
 
 ## Domain services
 
-The business layer built on the kit — reusable by any application, used by Sovkora. Each is cut the same way
+The business layer built on the kit — reusable by any application. Each is cut the same way
 ([ports and adapters](/architecture)): a published `*-api` contract and `*-client`, a host you deploy.
 
 | Service | What it does |
@@ -68,6 +68,3 @@ The business layer built on the kit — reusable by any application, used by Sov
 | [`krizaka-users`](/users) | Registration, login (password, Google, GitHub), password recovery, profiles, API keys, RBAC, session tokens |
 | [`krizaka-billing`](/billing) | Credits, wallets, plans, subscriptions, a versioned price book, metering (hold → settle → release) |
 | [`krizaka-notifications`](/notifications) | E-mail, SMS and webhooks behind one port, driven by events |
-
-Sovkora's own business layer — intentions and use-cases — is documented with the engine:
-[Business Layer](https://www.krizaka.com/docs/sovkora/business).

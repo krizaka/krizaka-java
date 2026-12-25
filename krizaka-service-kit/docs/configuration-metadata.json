@@ -61,7 +61,7 @@
     }, {
       "name" : "krizaka.observability.product",
       "type" : "java.lang.String",
-      "description" : "Product the service belongs to, e.g. 'sovkora'. Required: tagged on every meter."
+      "description" : "Product the service belongs to, e.g. 'acme'. Required: tagged on every meter."
     }, {
       "name" : "krizaka.observability.service",
       "type" : "java.lang.String",

@@ -1,15 +1,42 @@
 #!/usr/bin/env node
 /* The content contract of the site (run by `npm run lint` and tests/content.test.mjs): every page exists in both languages,
    is listed in both meta files, has a title and a description, and the French page keeps what must not be translated —
-   the same code blocks (count and language), the same version tokens, the same components, the same internal links. */
+   the same code blocks (count and language), the same version tokens, the same components, the same internal links.
+   A guide describes modules for any Spring Boot service: neither it nor its messages name a product of Krizaka. */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { brands } from "@krizaka/org";
 
-const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "content", "docs");
+const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
+const DIR = join(SITE, "content", "docs");
+const MESSAGES = join(SITE, "messages");
+const PRODUCTS = brands.filter((b) => b.kind === "product").map((b) => b.commercialName);
+/* The home's section on the services built on Krizaka Java leaves with krizaka-internal#8133, and this exception with it. */
+const HOME_ONLY = "home.proof.";
+
+export const productNamedIn = (text) => PRODUCTS.find((name) => text.toLowerCase().includes(name.toLowerCase()));
+
+const strings = (value, path) =>
+  typeof value === "string" ? [[path, value]] : Object.entries(value).flatMap(([key, v]) => strings(v, path ? `${path}.${key}` : key));
+
+export function checkNames(dir = DIR, messagesDir = MESSAGES) {
+  const guides = readdirSync(dir).filter((f) => f.endsWith(".mdx")).map((f) => [f, readFileSync(join(dir, f), "utf8")]);
+  const messages = readdirSync(messagesDir)
+    .filter((f) => f.endsWith(".json"))
+    .flatMap((f) =>
+      strings(JSON.parse(readFileSync(join(messagesDir, f), "utf8")), "")
+        .filter(([key]) => !key.startsWith(HOME_ONLY))
+        .map(([key, text]) => [`messages/${f} ${key}`, text]),
+    );
+  return [...guides, ...messages].flatMap(([where, text]) => {
+    const name = productNamedIn(text);
+    return name ? [`${where}: names a product (${name})`] : [];
+  });
+}
 
 export function checkContent(dir = DIR) {
-  const errors = [];
+  const errors = checkNames(dir);
   const files = readdirSync(dir);
   const en = files.filter((f) => /^[a-z0-9-]+\.mdx$/.test(f)).map((f) => f.replace(".mdx", ""));
   const fr = files.filter((f) => /^[a-z0-9-]+\.fr\.mdx$/.test(f)).map((f) => f.replace(".fr.mdx", ""));

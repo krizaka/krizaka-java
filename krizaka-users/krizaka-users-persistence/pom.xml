@@ -11,7 +11,7 @@
 
     <artifactId>krizaka-users-persistence</artifactId>
     <name>krizaka-users-persistence</name>
-    <description>Sovkora User and Identity Persistence Block</description>
+    <description>User and Identity Persistence Block</description>
 
     <dependencies>
         <!-- Krizaka service kit: the outbox relay this context's store feeds. -->

@@ -3,34 +3,38 @@
     "name": "Krizaka Java",
     "tagline": "The Spring Boot building blocks of every Krizaka service.",
     "description": "Krizaka Java — Spring Boot building blocks under com.krizaka: one parent and BOM, four modules, four starters, and the users, billing and notifications services. Documentation generated from the code.",
-    "project": "A Krizaka open-source project",
-    "home": "Krizaka Java"
+    "project": "A Krizaka open-source project"
   },
   "bar": {
     "aria": "Main navigation",
-    "guides": "Guides",
-    "map": "Building blocks map",
-    "githubAria": "Krizaka Java on GitHub",
-    "theme": "Theme",
-    "toLight": "Switch to the light theme",
-    "toDark": "Switch to the dark theme",
-    "language": "Language",
-    "switchLanguage": "Passer en français",
-    "languageShort": "FR",
-    "search": "Search",
-    "searchAria": "Search the documentation",
-    "menu": "Menu",
     "skip": "Skip to the content",
     "start": "Get started",
-    "versionAria": "Krizaka BOM version",
-    "preferences": "Preferences",
-    "home": "Krizaka Java"
+    "modules": "Modules",
+    "configuration": "Configuration",
+    "githubAria": "Krizaka Java on GitHub",
+    "theme": "Theme",
+    "language": "Language",
+    "open": "Open the menu",
+    "close": "Close the menu",
+    "preferences": "Preferences"
+  },
+  "search": {
+    "label": "Search the documentation",
+    "placeholder": "Search the docs",
+    "empty": "No results found",
+    "guides": "Guides"
   },
   "footer": {
-    "aria": "Footer"
+    "aria": "Footer",
+    "family": "Krizaka family",
+    "own": "This site",
+    "blog": "Blog",
+    "source": "Source",
+    "license": "{license} licence",
+    "changelog": "Changelog"
   },
   "notFound": {
-    "title": "Page not found",
+    "title": "Page not found.",
     "body": "This page does not exist in the Krizaka Java documentation.",
     "back": "Back to the documentation"
   },
@@ -40,8 +44,6 @@
     "issue": "Follow the release"
   },
   "chrome": {
-    "search": "Search the docs",
-    "searchNoResults": "No results found",
     "onThisPage": "On this page",
     "noHeadings": "No headings",
     "nextPage": "Next",
@@ -51,8 +53,6 @@
     "openSidebar": "Open the sidebar",
     "closeSidebar": "Close the sidebar",
     "collapseSidebar": "Collapse the sidebar",
-    "openSearch": "Open the search",
-    "closeSearch": "Close the search",
     "lastUpdated": "Last updated on"
   },
   "comingSoon": {
@@ -173,11 +173,12 @@
     "metaTitle": "Krizaka Java — the Spring Boot building blocks behind every Krizaka service",
     "metaDescription": "Security, error format, messaging and observability written once, tested on a real PostgreSQL and RabbitMQ, and built under com.krizaka. Import one BOM; a service writes only its business.",
     "hero": {
-      "eyebrow": "Krizaka Java · open source",
-      "title": "The Spring Boot building blocks behind every Krizaka service",
-      "lead": "Security, error format, messaging, observability — written once, tested on a real PostgreSQL and RabbitMQ. Import one BOM and a service writes only its business.",
-      "start": "Get started",
-      "map": "See the building blocks map"
+      "promise": "Import one BOM.",
+      "result": "Your service writes only its business.",
+      "lead": "Security, error format, messaging, observability: written once for Spring Boot, tested on a real PostgreSQL and RabbitMQ.",
+      "stage": "In development.",
+      "release": "The last public release of the BOM is {version}; nothing newer is published for now.",
+      "action": "Start with the BOM"
     },
     "project": {
       "label": "Start a project",
@@ -231,180 +232,43 @@
       "share": "The address keeps your choice: share it.",
       "more": "The full guide: parent POM, BOM and test kit"
     },
-    "specimen": {
-      "title": "Krizaka Java",
-      "modules": "modules",
+    "facts": {
+      "bom": "BOM on Maven Central",
       "java": "Java",
       "boot": "Spring Boot",
-      "license": "licence",
-      "repository": "our Maven repository",
-      "source": "source"
+      "license": "Licence"
     },
-    "pillars": {
-      "eyebrow": "Why",
-      "title": "One set of blocks, proven together",
-      "lead": "What every service used to rewrite lives in one place, with one author and one release.",
-      "bom": {
-        "title": "One import, a coherent set",
-        "text": "The BOM names every Krizaka artifact at the release they were tested with — and never pins a third-party version you did not choose."
-      },
-      "proven": {
-        "title": "Invariants proven on the real thing",
-        "text": "The outbox, the dead-letter queue and idempotent consumption run against a real PostgreSQL and RabbitMQ, not a mock."
-      },
-      "capabilities": {
-        "title": "Capabilities, not Spring lists",
-        "text": "A starter is one dependency that switches a module on. A service declares what it needs, never the Spring list behind it."
-      }
+    "example": {
+      "title": "An example, taken from a test.",
+      "lead": "The extra row proves there is a next page, without a COUNT.",
+      "source": "The test it comes from ({module}, {file})"
     },
     "families": {
-      "eyebrow": "Building blocks",
-      "title": "What each service no longer writes",
+      "title": "What each service no longer writes.",
       "lead": "Six families, each a library module with its starter. Open a guide for the details.",
-      "hookLabel": "What it removes",
-      "details": "Details",
-      "version": "Version {version}",
-      "web": {
-        "title": "Web & Problem Details",
-        "hook": "RFC 9457 errors with stable codes, request ids, cursor pagination — identical everywhere."
-      },
-      "security": {
-        "title": "Security",
-        "hook": "One security baseline: verified session tokens, roles, and tokens between services."
-      },
-      "messaging": {
-        "title": "Messaging",
-        "hook": "Events through an outbox, retry then dead-letter, and idempotent consumers."
-      },
-      "observability": {
-        "title": "Observability",
-        "hook": "Service names as metric tags, JSON logs, health and Prometheus, trace sampling."
-      },
-      "appConfig": {
-        "title": "App config",
-        "hook": "Apps and API agree on a version: 426 Upgrade Required and N-1 contracts."
-      },
-      "testing": {
-        "title": "Testing",
-        "hook": "Governance rules and one shared PostgreSQL and RabbitMQ per test run."
+      "module": "Module",
+      "hook": "What it removes",
+      "published": "On Maven Central",
+      "note": "Versions read from Maven Central when the site is built. The repository is at {version}.",
+      "hooks": {
+        "web": "RFC 9457 errors with stable codes, request ids, cursor pagination, identical everywhere.",
+        "security": "One security baseline: verified session tokens, roles, and tokens between services.",
+        "messaging": "Events through an outbox, retry then dead-letter, and idempotent consumers.",
+        "observability": "Service names as metric tags, JSON logs, health and Prometheus, trace sampling.",
+        "appConfig": "Apps and API agree on a version: 426 Upgrade Required and N-1 contracts.",
+        "testing": "Governance rules and one shared PostgreSQL and RabbitMQ per test run."
       }
     },
-    "proof": {
-      "eyebrow": "Proof",
-      "title": "Our own services run on it",
-      "lead": "The Sovkora services below depend on these artifacts. The list and the figures are read from their POMs and tests at every build.",
-      "testsOnly": {
-        "title": "Proven on real infrastructure",
-        "lead": "The figures are read from the Krizaka Java repositories' tests at every build."
-      },
-      "tests": "tests across the Krizaka Java repositories",
-      "real": "of them start a real PostgreSQL or RabbitMQ (Testcontainers)",
-      "services": "Sovkora services built on it",
-      "uses": "{count} Krizaka artifacts",
-      "usesOne": "1 Krizaka artifact",
-      "listLabel": "Sovkora services and the Krizaka Java artifacts they use",
-      "domain": "Domain services built the same way: users, billing and notifications.",
-      "domainLink": "See the map"
-    },
-    "compare": {
-      "eyebrow": "Compare",
-      "title": "Plain Spring Boot, or Krizaka Java",
-      "lead": "Spring Boot stays the base. Krizaka Java is what you would write on top of it — once, and tested.",
-      "label": "Plain Spring Boot compared with Krizaka Java",
-      "topic": "Concern",
-      "plain": "Plain Spring Boot",
-      "krizaka": "Krizaka Java",
-      "rows": {
-        "errors": {
-          "topic": "Error format",
-          "plain": {
-            "key": "You write it.",
-            "detail": "Each service picks its own shape and codes."
-          },
-          "krizaka": {
-            "key": "RFC 9457 Problem Details.",
-            "detail": "Stable codes, the same on every service."
-          }
-        },
-        "security": {
-          "topic": "Security",
-          "plain": {
-            "key": "Spring Security, configured service by service.",
-            "detail": "The baseline drifts."
-          },
-          "krizaka": {
-            "key": "One baseline.",
-            "detail": "Session-token verification, roles, service tokens for internal routes."
-          }
-        },
-        "messaging": {
-          "topic": "Messaging",
-          "plain": {
-            "key": "The AMQP client is there.",
-            "detail": "The outbox, retries and deduplication are yours."
-          },
-          "krizaka": {
-            "key": "Configured, not written.",
-            "detail": "Outbox relay, retry then dead-letter, idempotent consumption."
-          }
-        },
-        "observability": {
-          "topic": "Observability",
-          "plain": {
-            "key": "Actuator and Micrometer are there.",
-            "detail": "Tags and log format are your convention."
-          },
-          "krizaka": {
-            "key": "Required service tags.",
-            "detail": "JSON logs, health, Prometheus, trace sampling set."
-          }
-        },
-        "freedom": {
-          "topic": "Your freedom",
-          "plain": {
-            "key": "Every choice is yours.",
-            "detail": "And every choice is yours to maintain."
-          },
-          "krizaka": {
-            "key": "Opinionated.",
-            "detail": "Defaults you can override — on the Java and Spring Boot versions shown above."
-          }
-        }
-      }
-    },
-    "go": {
-      "eyebrow": "Go further",
-      "title": "Guides, releases, source",
-      "guides": {
-        "title": "Guides",
-        "text": "The BOM, each module, the domain services, the contracts."
-      },
-      "map": {
-        "title": "Building blocks map",
-        "text": "Every artifact and its real dependencies, read from the POMs."
-      },
-      "changelog": {
-        "title": "Changelog",
-        "text": "What each release changed, from the GitHub releases."
-      },
-      "source": {
-        "title": "Source on GitHub",
-        "text": "Apache-2.0. Issues and pull requests welcome."
-      },
-      "maven": {
-        "title": "Releases",
-        "text": "A public release will be announced here."
-      },
-      "ui": {
-        "title": "Krizaka UI",
-        "text": "The design system the same family builds its interfaces with."
-      }
+    "pillars": {
+      "title": "One set of blocks, proven together.",
+      "lead": "What every service used to rewrite lives in one place, with one author and one release.",
+      "bom": "The BOM names every Krizaka artifact at the release they were tested with, and never pins a third-party version you did not choose.",
+      "proven": "The outbox, the dead-letter queue and idempotent consumption run against a real PostgreSQL and RabbitMQ, not a mock.",
+      "capabilities": "A starter is one dependency that switches a module on. A service declares what it needs, never the Spring list behind it."
     },
     "closing": {
-      "title": "Start with the BOM",
-      "body": "From an empty pom.xml to a service with a real error format, security baseline and observability.",
-      "start": "Get started",
-      "source": "Source on GitHub"
+      "title": "Start with the BOM.",
+      "lead": "From an empty pom.xml to a service with a real error format, security baseline and observability."
     }
   },
   "configuration": {

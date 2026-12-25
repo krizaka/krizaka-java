@@ -1,24 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { familyLabels, siteById } from "@krizaka/ui/sites";
+import { family } from "@krizaka/org";
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
-test("the bar has no family switcher and no hand-made links to other sites; the footer is java's", () => {
-  const bar = read("app/components/TopBar.tsx");
-  assert.doesNotMatch(bar, /NavBar\.Family/, "no family switcher: krizaka.com is the only way back (krizaka-ui#485)");
-  assert.match(bar, /<NavBar\.Badge version=/);
-  assert.match(bar, /<NavBar\.Repo /);
-  assert.match(bar, /<NavBar\.Language /, "the family's language switch (@krizaka/ui 3.26), not a hand-made button");
-  assert.match(bar, /<NavBar\.MobilePreferences /);
-  assert.doesNotMatch(bar, /KRIZAKA_URL|UI_URL|OPEN_SOURCE_URL|GITHUB_ORG_URL/);
-  assert.match(read("app/components/SiteRoot.tsx"), /current="java"/);
+test("the bar links this site and its source only: the family is in the footer", () => {
+  const bar = read("app/components/SiteBar.tsx");
+  assert.doesNotMatch(bar, /NavBar\.Family|KRIZAKA_URL|UI_URL|OPEN_SOURCE_URL|GITHUB_ORG_URL|https?:\/\//);
+  for (const part of ["Brand", "Repo", "Language", "Mobile", "MobilePreferences"]) assert.match(bar, new RegExp(`<NavBar\\.${part}\\b`), part);
+  assert.match(read("app/components/SiteFoot.tsx"), /current="java"/);
 });
 
-test("the family data knows this site and both languages", () => {
-  assert.equal(siteById("java").url, "https://java.krizaka.com");
-  // The repository was krizaka-build until 2026-11-06 (GitHub redirects it); @krizaka/org names krizaka-java from its 1.0.
-  assert.match(siteById("java").repo, /\/krizaka-(java|build)$/);
-  assert.ok(familyLabels.en.family && familyLabels.fr.family);
+test("the strip reads the family table of @krizaka/org: no typed member, no typed address", () => {
+  const strip = read("app/components/FamilyStrip.tsx");
+  assert.match(strip, /import \{ family \} from "@krizaka\/org"/);
+  assert.doesNotMatch(strip, /https?:\/\//);
+  const shown = family.filter((member) => ["krizaka", "sovkora", "verikora", "folioviv", "kridoc", "agents"].includes(member.id) || ["blog", "library"].includes(member.kind));
+  assert.equal(shown.length, 11);
+  for (const { id, urls } of shown) assert.match(urls.site ?? "", /^https:\/\//, id);
+  assert.equal(family.find((member) => member.id === "java").urls.site, "https://java.krizaka.com");
 });

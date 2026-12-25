@@ -56,8 +56,8 @@ writeFileSync(join(out, "llms.txt"), `${head}\n## Pages\n\n${pages.map((p) => `-
 writeFileSync(join(out, "llms-full.txt"), `${head}\n${guides.map((p) => `\n---\n\n# ${p.title}\n\nURL: ${p.url}\n\n${p.text}`).join("\n")}\n\n---\n\n${family}`);
 console.log(`postbuild: llms.txt (${pages.length} pages), llms-full.txt (${guides.length} guides)`);
 
-/* A static host answers no 301, so a former page is a small one that leads to the new address: at once with JavaScript (the anchor is
-   kept), by `meta refresh` without it, by a plain link in the last resort. Its canonical is the new page and it says no `noindex`: a
+/* A static host answers no 301, so a former page is a small one that leads to the new address: at once with JavaScript (the query and the
+   anchor are kept), by `meta refresh` without it, by a plain link in the last resort. Its canonical is the new page and it says no `noindex`: a
    search engine passes the rank of the old address on (krizaka-internal#8140). */
 const redirectTo = (path) => `<!doctype html>
 <html lang="${DEFAULT_LOCALE}">
@@ -66,7 +66,7 @@ const redirectTo = (path) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${site.name}</title>
 <link rel="canonical" href="${SITE_URL}${path}">
-<script>location.replace("${path}" + location.hash)</script>
+<script>location.replace("${path}" + location.search + location.hash)</script>
 <meta http-equiv="refresh" content="0; url=${path}">
 </head>
 <body><p><a href="${path}">${site.name}</a></p></body>

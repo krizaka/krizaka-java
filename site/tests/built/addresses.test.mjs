@@ -7,7 +7,7 @@ import { addressOf, built, builtFiles, former, isBuilt, LOCALES, SITE_URL, withS
 
 const NOT_FOUND = ["404.html", "404/index.html", "_not-found/index.html"];
 const now = (path) => `/en${path}`;
-const addressAt = (page) => page.evaluate(() => location.pathname + location.hash);
+const addressAt = (page) => page.evaluate(() => location.pathname + location.search + location.hash);
 const langOf = (page) => page.evaluate(() => document.documentElement.lang);
 
 test("every page has its language in its address", () => {
@@ -54,12 +54,35 @@ test("a redirect keeps the anchor", () =>
     }
   }));
 
+test("a redirect keeps the query", () =>
+  withSite(async (open) => {
+    for (const path of ["/start/?utm_source=krizaka", "/?a=1&b=2#modules"]) {
+      const page = await open({ path });
+      await page.waitForURL((url) => url.pathname.startsWith("/en/"));
+      assert.equal(await addressAt(page), now(path));
+    }
+  }));
+
 test("the former feed still answers", () => {
   const feed = built("changelog/feed.xml");
   assert.equal(feed, built("en/changelog/feed.xml"));
   assert.match(feed, /<language>en/);
   assert.ok(feed.includes(`${SITE_URL}/en/changelog/`), "it names the page where it is now");
-  assert.ok(!feed.includes(`${SITE_URL}/changelog/`), "and no longer where it was");
+  const outsideGuids = feed.replaceAll(/<guid[^>]*>[^<]*<\/guid>/g, "");
+  assert.ok(!outsideGuids.includes(`${SITE_URL}/changelog/`), "only the entries' identifiers keep the former address");
+});
+
+/* A feed reader knows an entry by its guid: a new one would show every release again. */
+test("the entries of the English feed keep their former guid and lead to the new address", () => {
+  for (const [file, link, guid] of [["en/changelog/feed.xml", "/en/changelog/", "/changelog/"], ["fr/changelog/feed.xml", "/fr/changelog/", "/fr/changelog/"]]) {
+    const entries = [...built(file).matchAll(/<link>([^<]*)<\/link><guid isPermaLink="true">([^<]*)<\/guid>/g)].map(([, ...pair]) => pair);
+    assert.ok(entries.length > 0 && entries.length === built(file).split("<item>").length - 1, file);
+    for (const [at, id] of entries) {
+      const { hash } = new URL(at);
+      assert.match(hash, /^#krizaka-java-\d+-\d+-\d+$/, file);
+      assert.deepEqual([at, id], [`${SITE_URL}${link}${hash}`, `${SITE_URL}${guid}${hash}`], file);
+    }
+  }
 });
 
 test("the language switch keeps the page", () =>

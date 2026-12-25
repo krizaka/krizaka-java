@@ -121,6 +121,7 @@ export function homeJsonLd(locale: Locale) {
 }
 
 /** The home: the WebSite and the source code it documents (Krizaka Java), both published by the Krizaka Organization.
+    Each is one thing in both languages: one `@id`, one address, the one of the default language.
     No SearchAction: the search is a dialog (⌘K) over a static index, there is no search URL to declare. */
 function siteJsonLd(locale: Locale) {
   const t = getDictionary(locale);
@@ -129,7 +130,7 @@ function siteJsonLd(locale: Locale) {
       "@context": "https://schema.org",
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
-      url: absoluteUrl(locale, "/"),
+      url: absoluteUrl(DEFAULT_LOCALE, "/"),
       name: t.site.name,
       inLanguage: LOCALES,
       publisher: ORG,
@@ -139,7 +140,7 @@ function siteJsonLd(locale: Locale) {
       "@type": "SoftwareSourceCode",
       "@id": `${SITE_URL}/#source`,
       name: t.site.name,
-      url: absoluteUrl(locale, "/"),
+      url: absoluteUrl(DEFAULT_LOCALE, "/"),
       description: t.site.description,
       codeRepository: REPOSITORY_URL,
       programmingLanguage: "Java",

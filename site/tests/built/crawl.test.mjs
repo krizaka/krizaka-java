@@ -47,21 +47,22 @@ test("llms.txt lists the pages and no product description", () => {
     }
   }
   assert.ok(text.includes(sentenceOf("en")) && text.includes(words("en").home.hero.lead) && text.includes(central().bom.version), "it says what the home says");
-  assert.equal(links.filter((href) => homes.get(href) === "Krizaka").length, 1, "it leads back to the company");
+  for (const name of ["Krizaka", "Krizaka UI"]) assert.equal(links.filter((href) => homes.get(href) === name).length, 1, name);
+  assert.equal(links.filter((href) => href === "https://github.com/krizaka/krizaka-java").length, 1, "the source");
 });
 
 /** The JSON-LD nodes of a built page. */
 const nodesOf = (file) => [...built(file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
 
 test("the structured data leads back to Krizaka", () => {
+  const home = `${SITE_URL}${addressOf("en")}`;
   for (const locale of LOCALES) {
     const nodes = nodesOf(`${locale}/index.html`);
     assert.deepEqual(nodes.map((node) => node["@type"]), ["WebPage", "WebSite", "SoftwareSourceCode"]);
-    for (const node of nodes) {
-      assert.equal(node.publisher["@id"], ORGANIZATION);
-      assert.equal(node.url, `${SITE_URL}${addressOf(locale)}`, `${node["@type"]} is at the new address`);
-    }
-    const [page, , source] = nodes;
+    for (const node of nodes) assert.equal(node.publisher["@id"], ORGANIZATION);
+    const [page, site, source] = nodes;
+    // The site and its source are one thing in both languages: one `@id` has one address, the default language's.
+    assert.deepEqual([page.url, site.url, source.url], [`${SITE_URL}${addressOf(locale)}`, home, home]);
     assert.deepEqual([page.name, page.description], [sentenceOf(locale), words(locale).home.hero.lead]);
     assert.equal(source.codeRepository, "https://github.com/krizaka/krizaka-java");
     const [crumbs, article] = nodesOf(`${locale}/start/index.html`);

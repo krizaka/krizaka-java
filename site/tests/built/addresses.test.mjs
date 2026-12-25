@@ -59,7 +59,7 @@ test("the former feed still answers", () => {
   assert.equal(feed, built("en/changelog/feed.xml"));
   assert.match(feed, /<language>en/);
   assert.ok(feed.includes(`${SITE_URL}/en/changelog/`), "it names the page where it is now");
-  assert.doesNotMatch(feed, new RegExp(`${SITE_URL}/changelog/`));
+  assert.ok(!feed.includes(`${SITE_URL}/changelog/`), "and no longer where it was");
 });
 
 test("the language switch keeps the page", () =>

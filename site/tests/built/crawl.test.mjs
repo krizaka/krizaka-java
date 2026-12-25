@@ -47,7 +47,7 @@ test("llms.txt lists the pages and no product description", () => {
     }
   }
   assert.ok(text.includes(sentenceOf("en")) && text.includes(words("en").home.hero.lead) && text.includes(central().bom.version), "it says what the home says");
-  assert.ok(links.includes("https://www.krizaka.com"));
+  assert.equal(links.filter((href) => homes.get(href) === "Krizaka").length, 1, "it leads back to the company");
 });
 
 /** The JSON-LD nodes of a built page. */

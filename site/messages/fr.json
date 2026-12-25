@@ -1,7 +1,6 @@
 {
   "site": {
     "name": "Krizaka Java",
-    "tagline": "Les briques Spring Boot de tous les services Krizaka.",
     "description": "Krizaka Java — des briques Spring Boot sous com.krizaka : un parent et un BOM, quatre modules, quatre starters, et les services users, billing et notifications. Documentation générée depuis le code.",
     "project": "Un projet open source de Krizaka"
   },
@@ -168,8 +167,6 @@
     "langTag": "fr-CA"
   },
   "home": {
-    "metaTitle": "Krizaka Java — les briques Spring Boot de chaque service Krizaka",
-    "metaDescription": "Sécurité, format d'erreur, messagerie et observabilité écrits une fois, testés sur un vrai PostgreSQL et un vrai RabbitMQ, et construits sous com.krizaka. Un seul BOM à importer ; un service n'écrit que son métier.",
     "hero": {
       "promise": "Importez un BOM.",
       "result": "Votre service n’écrit que son métier.",

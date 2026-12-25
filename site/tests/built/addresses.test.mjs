@@ -77,7 +77,9 @@ test("the language switch keeps the page", () =>
 
 test("a link between guides stays in the language, at the page itself", () => {
   for (const locale of LOCALES) {
-    for (const [file, html] of builtFiles([".html"]).filter(([name]) => name.startsWith(`${locale}/`))) {
+    const pages = builtFiles([".html"]).filter(([name]) => name.startsWith(`${locale}/`));
+    assert.ok(pages.length >= former.pages.length, locale);
+    for (const [file, html] of pages) {
       const links = [...html.matchAll(/<a\b[^>]*?\shref="(\/(?!\/)[^"#]*)/g)].map(([, href]) => href);
       assert.ok(links.length > 0, file);
       const wrong = links.filter((href) => !/^\/(?:en|fr)\//.test(href) || !isBuilt(href.endsWith("/") ? `${href}index.html` : href));

@@ -5,7 +5,7 @@ import { treeOf } from "@/lib/source";
 import { Frame } from "./SiteRoot";
 
 /* The documentation: Fumadocs' layout (the sidebar of content/docs, the table of contents) inside the site's frame, until
-   krizaka-internal#8135 draws it. The home (app/(en)/page.tsx) is outside it: a landing page has no sidebar. Both languages' (docs)
+   krizaka-internal#8135 draws it. The home (app/en/page.tsx) is outside it: a landing page has no sidebar. Both languages' (docs)
    layouts are this. */
 export default function DocsShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   const t = getDictionary(locale);

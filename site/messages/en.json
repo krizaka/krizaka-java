@@ -1,7 +1,6 @@
 {
   "site": {
     "name": "Krizaka Java",
-    "tagline": "The Spring Boot building blocks of every Krizaka service.",
     "description": "Krizaka Java — Spring Boot building blocks under com.krizaka: one parent and BOM, four modules, four starters, and the users, billing and notifications services. Documentation generated from the code.",
     "project": "A Krizaka open-source project"
   },
@@ -168,8 +167,6 @@
     "langTag": "en"
   },
   "home": {
-    "metaTitle": "Krizaka Java — the Spring Boot building blocks behind every Krizaka service",
-    "metaDescription": "Security, error format, messaging and observability written once, tested on a real PostgreSQL and RabbitMQ, and built under com.krizaka. Import one BOM; a service writes only its business.",
     "hero": {
       "promise": "Import one BOM.",
       "result": "Your service writes only its business.",

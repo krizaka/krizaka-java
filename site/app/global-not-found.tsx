@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SkipLink } from "@krizaka/ui/skip-link";
 import { getDictionary, LOCALES } from "@/lib/i18n";
+import { PAGE_ICONS } from "@/lib/seo";
 import Missing from "./components/Missing";
 import SiteFoot from "./components/SiteFoot";
 import SiteRoot, { CONTENT, Top } from "./components/SiteRoot";
@@ -8,7 +9,7 @@ import SiteRoot, { CONTENT, Top } from "./components/SiteRoot";
 /* The page of an unknown address. A static host serves one 404.html for the site, so it holds both languages, each in its own frame:
    the address says which one is shown, before the first paint (`data-address`, globals.css). Without JavaScript both messages are
    shown, in the English frame. */
-export const metadata: Metadata = { title: "404 · Krizaka Java", robots: { index: false } };
+export const metadata: Metadata = { title: "404 · Krizaka Java", robots: { index: false }, icons: PAGE_ICONS };
 
 /** The address's prefix picks the language, as `splitLocale` reads it (lib/locale.ts). */
 const PICK_LANGUAGE = `(function(d){var fr=/^\\/fr(\\/|$)/.test(location.pathname);d.lang=fr?"fr":"en";d.dataset.address=d.lang})(document.documentElement)`;

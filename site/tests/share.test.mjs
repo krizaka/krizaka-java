@@ -33,15 +33,15 @@ test("the share image says the promise in each language", async () => {
 
 /* The Krizaka mark (krizaka-ui#1201) at the tag @krizaka/ui@5.12.0, packages/ui/src/marks/official/. */
 const OFFICIAL = {
-  "krizaka-light.svg": "",
-  "krizaka-small-dark.svg": "",
-  "krizaka-small-light.svg": "",
+  "krizaka-light.svg": "ae5cc82a6053c9dc1dac1689163369c4807aedc72e96348f4a38dd1da0be9362",
+  "krizaka-small-dark.svg": "704088d38cbeb12724e9463bf3fa0c7d5fa5922a24e1374359f8ef2f30163af3",
+  "krizaka-small-light.svg": "37fb5b1a6b2ff1cd5bbd0bd23e119079617c7425fffc2c94ff5d2d7caf5ebee0",
 };
 /** What scripts/draw-icons.mjs drew from krizaka-light.svg. */
 const DRAWN = {
-  "krizaka-180.png": "",
-  "krizaka-192.png": "",
-  "krizaka-512.png": "",
+  "krizaka-180.png": "2f47caf324208dea7beb012997ce4a2e7cff6e551f56fc029432e2ae439c1a8c",
+  "krizaka-192.png": "f0cfa286ca87e78524e2fd6b0e98dc5842c034fa7ebd23f355eeeae1edc2c73e",
+  "krizaka-512.png": "82723ec4ee1d478a6c420427915332a49949cc113c6d19726166045f70b2e2c7",
 };
 
 test("the icons are the official drawings", () => {

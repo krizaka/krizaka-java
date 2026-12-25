@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { FAMILIES, FAMILY_IDS } from "../lib/families.ts";
 import { homeContent } from "../lib/home.ts";
 
-/* The home (app/(en)/page.tsx, app/fr/page.tsx): what it states is read from the POMs, Maven Central and the repositories —
+/* The home (app/en/page.tsx, app/fr/page.tsx): what it states is read from the POMs, Maven Central and the repositories —
    never typed — and every word is a message in both languages. */
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const json = (p) => JSON.parse(read(p));
@@ -62,8 +62,8 @@ test("the home says of the BOM and of the starters what the POMs hold", () => {
   assert.ok(fr.home.families.lead.startsWith("Six familles\u00a0: chacune est un module de bibliothèque, avec son starter quand il en faut un. "), fr.home.families.lead);
 });
 
-test("the home is the root, and the former root article is /start", () => {
-  assert.ok(existsSync(new URL("../app/(en)/page.tsx", import.meta.url)) && existsSync(new URL("../app/fr/page.tsx", import.meta.url)));
+test("the home is the root of each language, and the former root article is /start", () => {
+  assert.ok(existsSync(new URL("../app/en/page.tsx", import.meta.url)) && existsSync(new URL("../app/fr/page.tsx", import.meta.url)));
   assert.ok(existsSync(new URL("../content/docs/start.mdx", import.meta.url)) && existsSync(new URL("../content/docs/start.fr.mdx", import.meta.url)));
   assert.ok(!existsSync(new URL("../content/docs/index.mdx", import.meta.url)), "the docs have no index any more");
 });

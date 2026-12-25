@@ -13,7 +13,7 @@ import { runCheck } from "./browser-views.mjs";
 /** The widths the site is read at, from the narrowest phone to a wide desktop. */
 export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440];
 /** The pages checked: the home in both languages first, then a guide, the map and the changelog. */
-export const PAGES = ["/", "/fr/", "/start/", "/fr/start/", "/map/", "/web/", "/changelog/"];
+export const PAGES = ["/en/", "/fr/", "/en/start/", "/fr/start/", "/en/map/", "/en/web/", "/en/changelog/"];
 export const THEMES = ["dark", "light"];
 
 /** Runs in the page: the elements that stick out of the window's width, outside any horizontal scroller. */
@@ -48,8 +48,8 @@ async function main() {
     widths: WIDTHS,
     themes: THEMES,
     inspect: async (page, { path, width, theme, shots }) => {
-      if (shots && (path === "/" || path === "/fr/") && (width === 390 || width === 1440)) {
-        await page.screenshot({ path: `${shots}/home${path === "/" ? "" : "-fr"}-${width}-${theme}.png`, fullPage: true });
+      if (shots && (path === "/en/" || path === "/fr/") && (width === 390 || width === 1440)) {
+        await page.screenshot({ path: `${shots}/home-${path.slice(1, 3)}-${width}-${theme}.png`, fullPage: true });
       }
       return page.evaluate(measure);
     },

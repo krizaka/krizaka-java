@@ -9,14 +9,14 @@ test("the check covers 320 to 1440 px and both languages", () => {
   assert.deepEqual([Math.min(...WIDTHS), Math.max(...WIDTHS)], [320, 1440]);
   for (const width of [360, 390, 768, 1024]) assert.ok(WIDTHS.includes(width), `${width}px`);
   assert.deepEqual([...THEMES].sort(), ["dark", "light"]);
-  assert.ok(PAGES.includes("/") && PAGES.includes("/fr/"));
-  assert.ok(PAGES.includes("/start/") && PAGES.includes("/fr/start/"));
+  assert.ok(PAGES.includes("/en/") && PAGES.includes("/fr/"));
+  assert.ok(PAGES.includes("/en/start/") && PAGES.includes("/fr/start/"));
 });
 
 test("CI builds the site, then runs the overflow check on it", () => {
   const ci = readFileSync(new URL("../../.github/workflows/site.yml", import.meta.url), "utf8");
   assert.ok(ci.indexOf("npm run build") < ci.indexOf("scripts/check-overflow.mjs"));
-  assert.match(ci, /out\/start\/index\.html/);
+  assert.match(ci, /out\/en\/start\/index\.html/);
 });
 
 test("CI installs a browser, then runs the tests of the built site after the build", () => {

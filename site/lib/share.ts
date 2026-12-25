@@ -32,11 +32,12 @@ export function shareCard(name: string, sentence: readonly string[]) {
     { width: "100%", height: "100%", flexDirection: "column", justifyContent: "space-between", padding: "72px 80px", background: colours.surface0, color: colours.text },
     box(
       { alignItems: "center", fontFamily: "Plus Jakarta Sans", fontWeight: 600, fontSize: 40 },
-      createElement("img", { src: markSource(), width: 72, height: 72, alt: "", style: { marginRight: 20 } }),
+      // The drawing leaves an empty side in its square: pulled out, the quill starts on the edge of the text.
+      createElement("img", { src: markSource(), width: 88, height: 88, alt: "", style: { marginLeft: -26, marginRight: 4 } }),
       name,
     ),
     box(
-      { flexDirection: "column", fontFamily: "Plus Jakarta Sans", fontWeight: 700, fontSize: 84, lineHeight: 1.12, letterSpacing: -2, maxWidth: 1000 },
+      { flexDirection: "column", fontFamily: "Plus Jakarta Sans", fontWeight: 700, fontSize: 84, lineHeight: 1.12 },
       ...sentence.map((line) => box({}, line)),
     ),
     box({ fontFamily: "Atkinson Hyperlegible Next", fontWeight: 400, fontSize: 32, color: colours.muted }, new URL(SITE_URL).host),

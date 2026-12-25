@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addressOf, built, builtFiles, former, isBuilt, LOCALES, SITE_URL, withSite } from "./built-site.mjs";
+import { addressOf, built, builtFiles, former, isBuilt, LOCALES, SITE_URL, withSite, words } from "./built-site.mjs";
 
 /* Both languages have a prefix (krizaka-internal#8134), and every address that answered before still does: tests/former-addresses.json
    is what the site had on 2026-12-25. */
@@ -67,7 +67,8 @@ test("the language switch keeps the page", () =>
     for (const [from, to] of [["en", "fr"], ["fr", "en"]]) {
       for (const slug of ["messaging", "changelog", ""]) {
         const page = await open({ path: addressOf(from, slug) });
-        await page.locator(`header a[href="${addressOf(to, slug)}"], .kz-site-bar a[href="${addressOf(to, slug)}"]`).filter({ visible: true }).first().click();
+        await page.locator(`.kz-site-bar button[aria-label^="${words(from).bar.language}"]:visible`).click();
+        await page.locator(`.kz-site-bar a[href="${addressOf(to, slug)}"]:visible`).first().click();
         await page.waitForURL((url) => url.pathname === addressOf(to, slug));
         await page.waitForFunction((lang) => document.documentElement.lang === lang, to);
         assert.equal(await page.locator("h1").count(), 1);

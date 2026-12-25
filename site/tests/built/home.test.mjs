@@ -73,16 +73,23 @@ test("the six modules have their guide and their version", () =>
 
 const PRODUCTS = brands.filter((brand) => brand.kind === "product").map((brand) => brand.commercialName);
 
-/** What a page says apart from the family strip: its text and its attributes, without the scripts. */
-const saidOutsideTheStrip = (html) => html.replaceAll(/<script[\s\S]*?<\/script>/g, "").replaceAll(/<nav(?=[^>]*data-family-strip)[\s\S]*?<\/nav>/g, "");
+/** What a page says apart from the family strip, in its text and its attributes: read by the browser's own parser, without scripts. */
+const saidOutsideTheStrip = (page, html) =>
+  page.evaluate((source) => {
+    const parsed = new DOMParser().parseFromString(source, "text/html");
+    for (const left of parsed.querySelectorAll("script, [data-family-strip]")) left.remove();
+    return parsed.documentElement.outerHTML.toLowerCase();
+  }, html);
 
-test("no product is named outside the family strip", () => {
-  assert.ok(PRODUCTS.includes("Sovkora") && PRODUCTS.includes("Verikora"));
-  assert.doesNotMatch(saidOutsideTheStrip('<p>a</p><nav aria-label="x" data-family-strip="">Sovkora</nav>'), /Sovkora/);
-  // The changelog tells what each release did, in the words of that day.
-  const pages = builtPages().filter(([file]) => !/(^|\/)changelog\//.test(file));
-  for (const [file, html] of pages) {
-    const said = saidOutsideTheStrip(html).toLowerCase();
-    assert.deepEqual(PRODUCTS.filter((name) => said.includes(name.toLowerCase())), [], file);
-  }
-});
+test("no product is named outside the family strip", () =>
+  withSite(async (open) => {
+    assert.ok(PRODUCTS.includes("Sovkora") && PRODUCTS.includes("Verikora"));
+    const page = await open({});
+    const sample = await saidOutsideTheStrip(page, '<p title="Kridoc">a</p><nav data-family-strip="">Sovkora</nav>');
+    assert.ok(sample.includes("kridoc") && !sample.includes("sovkora"));
+    // The changelog tells what each release did, in the words of that day.
+    for (const [file, html] of builtPages().filter(([name]) => !/(^|\/)changelog\//.test(name))) {
+      const said = await saidOutsideTheStrip(page, html);
+      assert.deepEqual(PRODUCTS.filter((name) => said.includes(name.toLowerCase())), [], file);
+    }
+  }));

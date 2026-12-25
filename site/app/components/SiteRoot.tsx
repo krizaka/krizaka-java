@@ -18,7 +18,7 @@ const GROUNDS = [
 ];
 
 /** Where the skip link leads: the content of the page, past the bar. */
-const CONTENT = "content";
+export const CONTENT = "content";
 
 type SiteRootProps = Readonly<{ locale: Locale; head?: ReactNode; children: ReactNode }>;
 
@@ -53,11 +53,13 @@ type FrameProps = Readonly<{
   children: ReactNode;
 }>;
 
-/** The frame of the boards around a page: the skip link, the bar, the content, the footer. */
+/** The frame of the boards around a page: the skip link, the bar, the content, the footer (see app/global-not-found.tsx for the page
+    of an unknown address, which has one per language). */
 export function Frame({ locale, docs = false, children }: FrameProps) {
   const Content = docs ? "div" : "main";
   return (
     <>
+      <SkipLink href={`#${CONTENT}`}>{getDictionary(locale).bar.skip}</SkipLink>
       <Top locale={locale} wide={docs} />
       <Content id={CONTENT} className="flex-1">
         {children}
@@ -67,13 +69,8 @@ export function Frame({ locale, docs = false, children }: FrameProps) {
   );
 }
 
-/** What stands above the content: the skip link and the bar. */
+/** The bar of a page, with its words and its guides. */
 export function Top({ locale, wide, lost }: Readonly<{ locale: Locale; wide?: boolean; lost?: boolean }>) {
   const t = getDictionary(locale);
-  return (
-    <>
-      <SkipLink href={`#${CONTENT}`}>{t.bar.skip}</SkipLink>
-      <SiteBar locale={locale} name={t.site.name} words={t.bar} search={t.search} guides={guideGroups(locale)} wide={wide} lost={lost} />
-    </>
-  );
+  return <SiteBar locale={locale} name={t.site.name} words={t.bar} search={t.search} guides={guideGroups(locale)} wide={wide} lost={lost} />;
 }

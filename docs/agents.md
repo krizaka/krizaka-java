@@ -65,7 +65,7 @@
   gives that id to its own `main` (`ChangelogView.tsx`).
 - **`site/lib/locale.ts` is the one place that knows the prefix** of an address. English had none until krizaka-internal#8134: each
   address of that time is in `site/tests/former-addresses.json`, and `scripts/postbuild.mjs` writes the small page that leads it to
-  `/en/`, or keeps a copy of a former file (the feed, the share image, the icons). Never remove a line of that list.
+  `/en/`, or keeps a copy of a former file (the feed, the share image, the icons). Keep each line while its page exists.
 - **The icons are the official drawings** (`site/public/marks/`, their sha256 in `tests/share.test.mjs`); the PNG files are drawn from
   `krizaka-light.svg` by `scripts/draw-icons.mjs`. The share image of each language says the hero's sentence (`site/lib/share.ts`).
 - **The home shows what the build read**: the BOM Maven Central lists, the platform of the parent POM (`scripts/gen-proof.mjs`),

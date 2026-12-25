@@ -243,7 +243,7 @@
     },
     "families": {
       "title": "Ce que chaque service n’écrit plus.",
-      "lead": "Six familles, chacune un module de bibliothèque avec son starter. Ouvrez un guide pour le détail.",
+      "lead": "Six familles : chacune est un module de bibliothèque, avec son starter quand il en faut un. Ouvrez un guide pour le détail.",
       "module": "Module",
       "hook": "Ce que ça retire",
       "published": "Sur Maven Central",
@@ -260,7 +260,7 @@
     "pillars": {
       "title": "Un seul jeu de briques, éprouvé ensemble.",
       "lead": "Ce que chaque service réécrivait vit au même endroit, avec un seul auteur et une seule version.",
-      "bom": "Le BOM nomme chaque artefact Krizaka à la version avec laquelle ils ont été testés, et n’impose jamais une version tierce que vous n’avez pas choisie.",
+      "bom": "Le BOM nomme chaque artefact Krizaka à la version avec laquelle ils ont été testés. Il n’impose jamais une version de Spring que vous n’avez pas choisie.",
       "proven": "L’outbox, la file des lettres mortes et la consommation idempotente tournent contre un vrai PostgreSQL et un vrai RabbitMQ, pas contre une maquette.",
       "capabilities": "Un starter est une dépendance qui active un module. Un service déclare ce dont il a besoin, jamais la liste Spring qui est derrière."
     },

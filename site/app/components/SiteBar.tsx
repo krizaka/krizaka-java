@@ -24,8 +24,10 @@ type SearchProps = Readonly<{ locale: Locale; words: SearchWords; guides: readon
 
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]") !== null;
 
-/** The search button, and its keys: « / », ⌘K or Ctrl K. */
+/** The search button, and its keys: « / », ⌘K or Ctrl K. The 404 holds a bar per language (app/global-not-found.tsx): the one of the
+    document's language answers. */
 function Search(props: SearchProps) {
+  const { locale } = props;
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState(false);
   const show = (next: boolean) => {
@@ -36,12 +38,13 @@ function Search(props: SearchProps) {
     const onKey = (event: KeyboardEvent) => {
       const palette = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
       if (!palette && (event.key !== "/" || isTyping(event.target))) return;
+      if (document.documentElement.lang !== locale) return;
       event.preventDefault();
       show(true);
     };
     globalThis.addEventListener("keydown", onKey);
     return () => globalThis.removeEventListener("keydown", onKey);
-  }, []);
+  }, [locale]);
   return (
     <>
       <Button variant="ghost" className="size-11 px-0" aria-label={props.words.label} aria-keyshortcuts="/ Meta+K Control+K" onClick={() => show(true)}>

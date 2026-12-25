@@ -19,6 +19,9 @@ const GROUNDS = [
 
 /** Where the skip link leads: the content of the page, past the bar. */
 export const CONTENT = "content";
+/** The same in the documentation, past its sidebar: the id Fumadocs gives the article of a guide. A page of the documentation that is
+    not a guide gives it to its own content (ChangelogView.tsx). */
+export const DOCS_CONTENT = "nd-page";
 
 type SiteRootProps = Readonly<{ locale: Locale; head?: ReactNode; children: ReactNode }>;
 
@@ -48,7 +51,7 @@ export default function SiteRoot({ locale, head, children }: SiteRootProps) {
 
 type FrameProps = Readonly<{
   locale: Locale;
-  /** A documentation page: the wider frame of its two side columns, and Fumadocs' own `main` inside. */
+  /** A documentation page: the wider frame of its two side columns, and its own `main` inside, after the sidebar. */
   docs?: boolean;
   children: ReactNode;
 }>;
@@ -56,14 +59,11 @@ type FrameProps = Readonly<{
 /** The frame of the boards around a page: the skip link, the bar, the content, the footer (see app/global-not-found.tsx for the page
     of an unknown address, which has one per language). */
 export function Frame({ locale, docs = false, children }: FrameProps) {
-  const Content = docs ? "div" : "main";
   return (
     <>
-      <SkipLink href={`#${CONTENT}`}>{getDictionary(locale).bar.skip}</SkipLink>
+      <SkipLink href={`#${docs ? DOCS_CONTENT : CONTENT}`}>{getDictionary(locale).bar.skip}</SkipLink>
       <Top locale={locale} wide={docs} />
-      <Content id={CONTENT}>
-        {children}
-      </Content>
+      {docs ? children : <main id={CONTENT}>{children}</main>}
       <SiteFoot locale={locale} wide={docs} />
     </>
   );

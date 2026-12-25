@@ -49,6 +49,19 @@ test("no version, count or platform is typed in the home's messages or component
   assert.doesNotMatch(code, /["'`>]\s*\d+\.\d+\.\d+/, "a version in a component");
 });
 
+/* Two sentences of the validated board were not true (krizaka-internal#8133): they say what the POMs hold. */
+test("the home says of the BOM and of the starters what the POMs hold", () => {
+  const thirdParties = [...read("../krizaka-bom/pom.xml").matchAll(/<groupId>([^<]+)<\/groupId>/g)].map(([, group]) => group).filter((group) => group !== "com.krizaka");
+  assert.deepEqual(thirdParties, ["org.jspecify"], "the BOM manages one third-party entry, and none of Spring");
+  assert.ok(en.home.pillars.bom.endsWith(" It never pins a Spring version you did not choose."), en.home.pillars.bom);
+  assert.ok(fr.home.pillars.bom.endsWith(" Il n’impose jamais une version de Spring que vous n’avez pas choisie."), fr.home.pillars.bom);
+  assert.doesNotMatch(en.home.pillars.bom + fr.home.pillars.bom, /third-party|tierce/);
+
+  assert.deepEqual(FAMILY_IDS.filter((id) => FAMILIES[id].starter === null), ["testing"], "one family has no starter");
+  assert.ok(en.home.families.lead.startsWith("Six families, each a library module, with its starter when it needs one. "), en.home.families.lead);
+  assert.ok(fr.home.families.lead.startsWith("Six familles\u00a0: chacune est un module de bibliothèque, avec son starter quand il en faut un. "), fr.home.families.lead);
+});
+
 test("the home is the root, and the former root article is /start", () => {
   assert.ok(existsSync(new URL("../app/(en)/page.tsx", import.meta.url)) && existsSync(new URL("../app/fr/page.tsx", import.meta.url)));
   assert.ok(existsSync(new URL("../content/docs/start.mdx", import.meta.url)) && existsSync(new URL("../content/docs/start.fr.mdx", import.meta.url)));

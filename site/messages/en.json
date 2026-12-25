@@ -243,7 +243,7 @@
     },
     "families": {
       "title": "What each service no longer writes.",
-      "lead": "Six families, each a library module with its starter. Open a guide for the details.",
+      "lead": "Six families, each a library module, with its starter when it needs one. Open a guide for the details.",
       "module": "Module",
       "hook": "What it removes",
       "published": "On Maven Central",
@@ -260,7 +260,7 @@
     "pillars": {
       "title": "One set of blocks, proven together.",
       "lead": "What every service used to rewrite lives in one place, with one author and one release.",
-      "bom": "The BOM names every Krizaka artifact at the release they were tested with, and never pins a third-party version you did not choose.",
+      "bom": "The BOM names every Krizaka artifact at the release they were tested with. It never pins a Spring version you did not choose.",
       "proven": "The outbox, the dead-letter queue and idempotent consumption run against a real PostgreSQL and RabbitMQ, not a mock.",
       "capabilities": "A starter is one dependency that switches a module on. A service declares what it needs, never the Spring list behind it."
     },

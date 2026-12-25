@@ -118,6 +118,8 @@ html[data-address="fr"] :is([data-frame="en"], [data-message="en"]) { display: n
    covers the title before the reader scrolls. */
 .kz-docs { padding-top: 0.75rem; --fd-layout-width: var(--kz-page-max-docs); --fd-banner-height: 5rem; }
 @media (min-width: 768px) { .kz-docs { padding-inline: var(--kz-page-gutter, clamp(16px, 3.2vw, 32px)); } }
+/* Fumadocs' own skip link never shows, even with the focus: the frame's leads to the same article, in the language of the page. */
+.kz-docs > a[href="#nd-page"] { display: none; }
 .kz-docs #nd-sidebar:not([data-collapsed="true"]) { background: transparent; }
 .kz-docs [data-layout-main] { justify-items: start; }
 

@@ -137,6 +137,36 @@ test("the footer gives the public BOM version", () => {
   }
 });
 
+/** The page's own content: past the bar, and past the sidebar in the documentation. */
+const CONTENTS = { "": "main", start: "main article", changelog: "main" };
+
+test("the one skip link leads to the content, in the language of the page", () =>
+  withSite(async (open) => {
+    const pages = LOCALES.flatMap((locale) => [...Object.entries(CONTENTS).map(([slug, content]) => ({ locale, path: addressOf(locale, slug), content })), { locale, path: lostIn(locale), content: "main" }]);
+    for (const { locale, path, content } of pages) {
+      const page = await open({ path });
+      const { skip } = words(locale).bar;
+      assert.deepEqual(await page.getByRole("link", { name: /^(?:skip to|aller au)/i }).evaluateAll((links) => links.map((link) => link.innerText.trim())), [skip], `${path}: one skip link`);
+      await page.keyboard.press("Tab");
+      const first = await page.evaluate(() => ({ says: document.activeElement.innerText.trim(), height: document.activeElement.getBoundingClientRect().height }));
+      assert.equal(first.says, skip, `${path}: the first stop of the keyboard`);
+      assert.ok(first.height > 20, `${path}: it is drawn when it has the focus`);
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      const next = await page.evaluate((selector) => ({ inside: document.activeElement.closest(selector) !== null, html: document.activeElement.outerHTML.slice(0, 160) }), content);
+      assert.ok(next.inside, `${path}: the next stop is in the content, not ${next.html}`);
+    }
+  }));
+
+test("the changelog has the width of the phone", () =>
+  withSite(async (open) => {
+    for (const locale of LOCALES) {
+      const page = await open({ path: addressOf(locale, "changelog"), width: 390 });
+      const { width } = await page.getByRole("heading", { level: 1 }).boundingBox();
+      assert.ok(width >= 320, `${locale}: the title is ${width}px wide`);
+    }
+  }));
+
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 test("the pages pass axe in both themes", () =>

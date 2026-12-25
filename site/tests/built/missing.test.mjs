@@ -30,3 +30,24 @@ test("the 404 speaks the language of the address", () =>
     const still = await open({ path: lostIn("fr"), javaScriptEnabled: false });
     assert.deepEqual(await visible(still, "h1").allTextContents(), LOCALES.map((locale) => words(locale).notFound.title), "without JavaScript, both");
   }));
+
+/* The two bars of the page both hold the search: only the one the visitor sees answers its keys. */
+test("the keys of the search open one dialog on the 404, in the language of the address", () =>
+  withSite(async (open) => {
+    for (const locale of LOCALES) {
+      const { search } = words(locale);
+      const page = await open({ path: lostIn(locale) });
+      await page.getByRole("button", { name: search.label }).waitFor();
+      const drawn = page.locator("[role=dialog]");
+      for (const key of ["/", "Control+k"]) {
+        await page.keyboard.press(key);
+        await drawn.first().waitFor();
+        // A role query leaves out what `aria-hidden` hides: this is the dialog a screen reader reaches.
+        await page.getByRole("dialog", { name: search.label, exact: true }).getByRole("combobox").waitFor();
+        assert.equal(await drawn.count(), 1, `${locale} ${key}: one dialog`);
+        await page.keyboard.press("Escape");
+        await drawn.first().waitFor({ state: "detached" });
+        assert.equal(await drawn.count(), 0, `${locale} ${key}: none after Escape`);
+      }
+    }
+  }));

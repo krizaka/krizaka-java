@@ -61,6 +61,8 @@
 - **The site wears the product register** (`<html data-surface="product">`): the frame is `SiteBar`, `SiteFoot` and `FamilyStrip`
   in `site/app/components/`, put around a page by `Frame` (`SiteRoot.tsx`); the family's names and addresses come from
   `@krizaka/org`. The theme follows the system until the reader chooses one. No product is named outside the family strip.
+  The skip link leads to `#content`, and in the documentation to `#nd-page`, Fumadocs' article: a page there that is not a guide
+  gives that id to its own `main` (`ChangelogView.tsx`).
 - **The home shows what the build read**: the BOM Maven Central lists, the platform of the parent POM (`scripts/gen-proof.mjs`),
   and the lines of one test of `krizaka-web` (`scripts/gen-example.mjs`), linked at the commit being built. Rename or move that
   test and the build stops: update `TEST` in that script. « Maven Central » is said only beside a version it lists.

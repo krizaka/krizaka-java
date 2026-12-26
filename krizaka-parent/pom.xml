@@ -535,7 +535,9 @@
                     <!-- SemVer is checked, not promised. No <oldVersion>: japicmp then takes the newest release
                          strictly before ${project.version}. Naming the latest release compares a jar with
                          itself: between two releases it has the project's version, and Maven answers with
-                         the jar being built (canary/compatibility proves it on a real build). -->
+                         the jar being built (canary/compatibility proves it on a real build). The cost: what the latest
+                         release added and a change removes is seen on the release pull request, which moves the
+                         version, and not before; nothing is published without that check. -->
                     <plugin>
                         <groupId>com.github.siom79.japicmp</groupId>
                         <artifactId>japicmp-maven-plugin</artifactId>

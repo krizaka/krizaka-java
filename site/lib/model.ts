@@ -17,7 +17,7 @@ const fail = (message: string): never => {
 /* A POM's description may still say where releases went before the founder's decision of 2026-11-14 (the POM is not ours to
    edit in a site change: that would release it); the map states the present. */
 const describe = (text: string | null): string | null =>
-  text?.replace(/ to Maven\s+Central\b/g, " to our Maven repository").replace(/\bMaven\s+Central metadata/g, "release metadata") ?? null;
+  text?.replace(/ to Maven\s+Central\b/g, "").replace(/\bMaven\s+Central metadata/g, "release metadata") ?? null;
 
 export function buildingBlocksMap(): MapData {
   const roles = data.roles.map((r) => r.id);

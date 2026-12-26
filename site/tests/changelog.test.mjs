@@ -45,7 +45,7 @@ test("the releases are tagged, dated, newest first; drafts and empty releases ar
 });
 
 test("both languages have the page, the feed and the sitemap entry", () => {
-  for (const dir of ["app/(en)/(docs)/changelog", "app/fr/(docs)/changelog"]) {
+  for (const dir of ["app/en/(docs)/changelog", "app/fr/(docs)/changelog"]) {
     assert.ok(existsSync(new URL(`../${dir}/page.tsx`, import.meta.url)), `${dir}/page.tsx`);
     assert.match(read(`${dir}/page.tsx`), /<ChangelogView/);
     assert.match(read(`${dir}/feed.xml/route.ts`), /changelogFeed/);
@@ -55,8 +55,9 @@ test("both languages have the page, the feed and the sitemap entry", () => {
   for (const lang of ["en", "fr"]) assert.ok(messages(lang).changelog.title && messages(lang).changelog.kinds.breaking, lang);
 });
 
-test("the footer's version (the BOM) is FamilyFooter's; the changelog page owns the anchor", () => {
-  assert.match(read("app/components/SiteRoot.tsx"), /version=\{repositoryVersion\("krizaka-bom"\)\}/);
+test("the footer's version is the BOM a reader can import, the one Maven Central lists; the changelog page owns the anchor", () => {
+  assert.match(read("app/components/SiteFoot.tsx"), /version=\{publishedBom\(\)\.version\}/);
+  assert.doesNotMatch(read("app/components/SiteFoot.tsx"), /repositoryVersion/);
   assert.match(read("app/components/ChangelogView.tsx"), /version=\{repositoryVersion\("krizaka-bom"\)/);
   assert.match(read("app/components/ChangelogBody.tsx"), /<span id=\{version\}>/);
 });

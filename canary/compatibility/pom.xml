@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A library whose latest release has the version of the project, as every module on main between two releases
+     (krizaka-internal#8323). `src/released` is the release before: it has a method the project removed. comparison.test.sh
+     builds it and expects the binary-compatibility check to fail. No version of its own: release-please moves it with the parent.
+     Never published. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.krizaka</groupId>
+        <artifactId>krizaka-parent</artifactId>
+        <version>0.19.8</version>
+        <relativePath>../../krizaka-parent/pom.xml</relativePath>
+    </parent>
+    <artifactId>krizaka-canary-compatibility</artifactId>
+    <name>Krizaka Canary Compatibility</name>
+    <description>Proves that the binary-compatibility check compares with an earlier release.</description>
+
+    <properties>
+        <krizaka.quality.phase>none</krizaka.quality.phase>
+        <canary.repository>canary-none</canary.repository>
+        <canary.releases>file:///nowhere</canary.releases>
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>${canary.repository}</id>
+            <url>${canary.releases}</url>
+        </repository>
+    </repositories>
+</project>

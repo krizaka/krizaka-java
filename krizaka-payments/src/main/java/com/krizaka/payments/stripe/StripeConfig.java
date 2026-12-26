@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The adapter's configuration, passed in: the module reads no environment.
  *
- * @param secretKey the API key ({@code sk_test_…} or {@code sk_live_…})
+ * @param secretKey the API key; its mode is {@link SecretKeyMode#of}
  * @param webhookSecret the webhook endpoint's signing secret
  * @param plans the plans, by the product's name for them
  * @param apiBase the API's base URL, {@code null} for Stripe's own (a test points it at a local

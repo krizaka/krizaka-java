@@ -9,13 +9,13 @@
     <parent>
         <groupId>com.krizaka</groupId>
         <artifactId>krizaka-parent</artifactId>
-        <version>0.19.7</version> <!-- x-release-please-version -->
+        <version>0.19.8</version> <!-- x-release-please-version -->
         <relativePath>../krizaka-parent/pom.xml</relativePath>
     </parent>
 
     <artifactId>krizaka-billing</artifactId>
     <!-- One version for the whole family (ADR-021): the version of krizaka-java, released by release-please. -->
-    <version>0.19.7</version>
+    <version>0.19.8</version>
     <packaging>pom</packaging>
     <name>Krizaka Billing</name>
     <description>Credits, wallets, plans, subscriptions, pricebook and metering (hold → settle → release) as a reusable billing service, with its contract (billing-api) and a typed HTTP client (billing-client).</description>
@@ -40,7 +40,7 @@
         <!-- krizaka-parent 0.2.0 (Maven Central) manages Spring Boot 4.0.7, whose netty, postgresql and spring-webmvc are
              vulnerable (Dependabot critical/high). Boot 4.0.8 patches them, as krizaka-java main already does:
              drop this line when krizaka-parent 0.2.1 is released. -->
-        <spring-boot.version>4.1.2</spring-boot.version>
+        <spring-boot.version>4.1.3</spring-boot.version>
         <!-- Security overrides of the Spring Boot BOM (Dependabot alerts): the patched releases of the libraries whose
              Boot-managed version is vulnerable. Drop each one when krizaka-parent / Spring Boot manages a fixed version. -->
         <krizaka.security.jackson3.version>3.3.0</krizaka.security.jackson3.version>
@@ -49,7 +49,7 @@
         <krizaka.security.opentelemetry.version>1.68.0</krizaka.security.opentelemetry.version>
         <krizaka.security.tomcat.version>11.0.29</krizaka.security.tomcat.version>
         <archunit.version>1.5.1</archunit.version>
-        <!-- What reaches Maven Central: the libraries, never a runnable service. A *-service module
+        <!-- What is published: the libraries, never a runnable service. A *-service module
              sets maven.deploy.skip (the services ship as Docker images, built from source); every
              other module with sources is published, and its jar must stay under
              krizaka.publishable.max-size (enforcer, verify phase — a fat jar fails the build). -->
@@ -159,24 +159,12 @@
                         </execution>
                     </executions>
                 </plugin>
-                <!-- The Central bundle never carries a service host: central-publishing-maven-plugin
-                     stages every module of the reactor, maven.deploy.skip or not, so the hosts are
-                     excluded by name. They ship as Docker images. -->
-                <plugin>
-                    <groupId>org.sonatype.central</groupId>
-                    <artifactId>central-publishing-maven-plugin</artifactId>
-                    <configuration>
-                        <excludeArtifacts>
-                            <excludeArtifact>krizaka-billing-service</excludeArtifact>
-                        </excludeArtifacts>
-                    </configuration>
-                </plugin>
             </plugins>
         </pluginManagement>
     </build>
 
     <profiles>
-        <!-- Publishable-artifact guard: a module with Java sources that Maven Central receives
+        <!-- Publishable-artifact guard: a module with Java sources that is published
              (maven.deploy.skip=false) must produce a jar under 5 MB. Active in every module that
              has src/main/java; the *-service hosts skip it with their deployment. -->
         <profile>
@@ -206,7 +194,7 @@
                                             <files>
                                                 <file>${project.build.directory}/${project.build.finalName}.jar</file>
                                             </files>
-                                            <message>A published artifact must stay small: a runnable (fat) jar never goes to Maven Central. Set maven.deploy.skip=true in a service module; it ships as a Docker image.</message>
+                                            <message>A published artifact must stay small: a runnable (fat) jar is never published. Set maven.deploy.skip=true in a service module; it ships as a Docker image.</message>
                                         </requireFilesSize>
                                     </rules>
                                 </configuration>

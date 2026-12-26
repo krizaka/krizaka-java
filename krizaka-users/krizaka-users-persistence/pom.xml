@@ -5,13 +5,13 @@
     <parent>
         <groupId>com.krizaka</groupId>
         <artifactId>krizaka-users</artifactId>
-        <version>0.19.7</version>
+        <version>0.19.8</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
     <artifactId>krizaka-users-persistence</artifactId>
     <name>krizaka-users-persistence</name>
-    <description>Sovkora User and Identity Persistence Block</description>
+    <description>User and Identity Persistence Block</description>
 
     <dependencies>
         <!-- Krizaka service kit: the outbox relay this context's store feeds. -->

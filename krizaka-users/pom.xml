@@ -9,13 +9,13 @@
     <parent>
         <groupId>com.krizaka</groupId>
         <artifactId>krizaka-parent</artifactId>
-        <version>0.19.7</version> <!-- x-release-please-version -->
+        <version>0.19.8</version> <!-- x-release-please-version -->
         <relativePath>../krizaka-parent/pom.xml</relativePath>
     </parent>
 
     <artifactId>krizaka-users</artifactId>
     <!-- One version for the whole family (ADR-021): the version of krizaka-java, released by release-please. -->
-    <version>0.19.7</version>
+    <version>0.19.8</version>
     <packaging>pom</packaging>
     <name>Krizaka Users</name>
     <description>Reusable user management for any Krizaka application: registration, e-mail verification, login (password + Google/GitHub OAuth), forgot/reset password, profile &amp; preferences, API keys, RBAC and JWT issuance.</description>
@@ -49,7 +49,7 @@
              bump-minor-pre-major allows. japicmp (krizaka-parent, release profile) reports it
              without failing; set this back to true once 0.2.0 is released. -->
         <japicmp.breakBuildOnBinaryIncompatibleModifications>false</japicmp.breakBuildOnBinaryIncompatibleModifications>
-        <!-- What reaches Maven Central: the libraries, never a runnable service. A *-service module
+        <!-- What is published: the libraries, never a runnable service. A *-service module
              sets maven.deploy.skip (the services ship as Docker images, built from source); every
              other module with sources is published, and its jar must stay under
              krizaka.publishable.max-size (enforcer, verify phase, after a repackage — a fat jar fails the build). -->
@@ -171,24 +171,12 @@
                         </execution>
                     </executions>
                 </plugin>
-                <!-- The Central bundle never carries a service host: central-publishing-maven-plugin
-                     stages every module of the reactor, maven.deploy.skip or not, so the hosts are
-                     excluded by name. They ship as Docker images. -->
-                <plugin>
-                    <groupId>org.sonatype.central</groupId>
-                    <artifactId>central-publishing-maven-plugin</artifactId>
-                    <configuration>
-                        <excludeArtifacts>
-                            <excludeArtifact>krizaka-users-service</excludeArtifact>
-                        </excludeArtifacts>
-                    </configuration>
-                </plugin>
             </plugins>
         </pluginManagement>
     </build>
 
     <profiles>
-        <!-- Publishable-artifact guard: a module with Java sources that Maven Central receives
+        <!-- Publishable-artifact guard: a module with Java sources that is published
              (maven.deploy.skip=false) must produce a jar under 5 MB. Active in every module that
              has src/main/java; the *-service hosts skip it with their deployment. -->
         <profile>
@@ -218,7 +206,7 @@
                                             <files>
                                                 <file>${project.build.directory}/${project.build.finalName}.jar</file>
                                             </files>
-                                            <message>A published artifact must stay small: a runnable (fat) jar never goes to Maven Central. Set maven.deploy.skip=true in a service module; it ships as a Docker image.</message>
+                                            <message>A published artifact must stay small: a runnable (fat) jar is never published. Set maven.deploy.skip=true in a service module; it ships as a Docker image.</message>
                                         </requireFilesSize>
                                     </rules>
                                 </configuration>

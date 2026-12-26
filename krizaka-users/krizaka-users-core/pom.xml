@@ -5,13 +5,13 @@
     <parent>
         <groupId>com.krizaka</groupId>
         <artifactId>krizaka-users</artifactId>
-        <version>0.19.7</version>
+        <version>0.19.8</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
     <artifactId>krizaka-users-core</artifactId>
     <name>krizaka-users-core</name>
-    <description>Sovkora Identity and Access Management Domain</description>
+    <description>Identity and Access Management Domain</description>
 
     <dependencies>
         <!-- Internal Modules -->

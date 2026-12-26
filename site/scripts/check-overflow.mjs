@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* No horizontal overflow, measured in a real browser (Playwright) on the built site, at every width people read it at
-   (phone 360 to desktop 1440), in both languages and both themes. A page overflows when the document is wider than the
+   (phone 320 to desktop 1440), in both languages and both themes. A page overflows when the document is wider than the
    window, or when a visible element sticks out of it without sitting in a scroller made for that (a code block, a table).
    The home is the page that must never overflow; the documentation pages are checked too.
 
@@ -11,9 +11,9 @@ import { fileURLToPath } from "node:url";
 import { runCheck } from "./browser-views.mjs";
 
 /** The widths the site is read at, from the narrowest phone to a wide desktop. */
-export const WIDTHS = [360, 390, 768, 1024, 1440];
+export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440];
 /** The pages checked: the home in both languages first, then a guide, the map and the changelog. */
-export const PAGES = ["/", "/fr/", "/start/", "/fr/start/", "/map/", "/web/", "/changelog/"];
+export const PAGES = ["/en/", "/fr/", "/en/start/", "/fr/start/", "/en/map/", "/en/web/", "/en/changelog/"];
 export const THEMES = ["dark", "light"];
 
 /** Runs in the page: the elements that stick out of the window's width, outside any horizontal scroller. */
@@ -48,8 +48,8 @@ async function main() {
     widths: WIDTHS,
     themes: THEMES,
     inspect: async (page, { path, width, theme, shots }) => {
-      if (shots && (path === "/" || path === "/fr/") && (width === 390 || width === 1440)) {
-        await page.screenshot({ path: `${shots}/home${path === "/" ? "" : "-fr"}-${width}-${theme}.png`, fullPage: true });
+      if (shots && (path === "/en/" || path === "/fr/") && (width === 390 || width === 1440)) {
+        await page.screenshot({ path: `${shots}/home-${path.slice(1, 3)}-${width}-${theme}.png`, fullPage: true });
       }
       return page.evaluate(measure);
     },

@@ -4,7 +4,7 @@
 
 ## Project context
 
-- The build foundation of every Krizaka JVM artifact (`com.krizaka`, Maven Central): `krizaka-parent`, `krizaka-bom`, the service kit, users, billing, payments, the test kit; plus the docs site `site/` (java.krizaka.com).
+- The build foundation of every Krizaka JVM artifact (`com.krizaka`, published in our own Maven repository, never on Maven Central: README « Where the blocks are published »): `krizaka-parent`, `krizaka-bom`, the service kit, users, billing, payments, the test kit; plus the docs site `site/` (java.krizaka.com).
 - One repository, one version, one release (ADR-021): release-please moves every module; never edit a version or the generated CHANGELOG by hand.
 - Kind: `library` · team: platform · registry entry: [repos.json](https://github.com/krizaka/.github/blob/main/repos.json).
 - Read this file first, then the section of [docs/agents.md](docs/agents.md) for what you touch.
@@ -59,7 +59,7 @@ cd site && npm run lint && npm test && npm run build   # docs site
 ## References
 
 - [docs/agents.md](docs/agents.md): the full previous manual (scope, rules, site, static rules, HTTP clients, definition of done, anti-slop), read by section.
-- [README.md](README.md): releasing to Maven Central.
-- [ADRs](docs/adr/README.md) and [central release plan](docs/central-release-plan.md).
+- [README.md](README.md): where the blocks are published, how a release is made.
+- [ADRs](docs/adr/README.md).
 - [Org standards](https://github.com/krizaka/.github/tree/main/docs/standards) of krizaka/.github; the [engineering charter](https://github.com/krizaka/.github/blob/main/AGENTS.template.md).
 - [krizaka-engineering skill](https://github.com/krizaka/krizaka-agents/blob/main/plugins/krizaka-engineering/skills/krizaka-engineering/SKILL.md).

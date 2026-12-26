@@ -5,12 +5,12 @@
     <parent>
         <groupId>com.krizaka</groupId>
         <artifactId>krizaka-service-kit</artifactId>
-        <version>0.19.7</version>
+        <version>0.19.8</version>
     </parent>
 
     <artifactId>krizaka-webhooks</artifactId>
     <name>Krizaka Webhooks</name>
-    <description>Signed webhooks, written once, the Standard Webhooks way: sign and send with a stable id and secret rotation, verify what you receive (signature, constant-time, timestamp tolerance) with a 401 Problem Details otherwise; observed. Promoted from Sovkora (sovkora#189) and krizaka-notifications.</description>
+    <description>Signed webhooks, written once, the Standard Webhooks way: sign and send with a stable id and secret rotation, verify what you receive (signature, constant-time, timestamp tolerance) with a 401 Problem Details otherwise; observed. Promoted from krizaka-notifications.</description>
 
     <dependencies>
         <dependency>

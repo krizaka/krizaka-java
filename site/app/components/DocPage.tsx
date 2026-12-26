@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n";
 import { getMdxComponents } from "./mdx";
 
 /* One page of the documentation, in one language: its title, description and body (MDX), the table of contents, and the
-   JSON-LD (a BreadcrumbList and a TechArticle). The routes of both languages (app/(en), app/fr) are this. */
+   JSON-LD (a BreadcrumbList and a TechArticle). The routes of both languages (app/en, app/fr) are this. */
 
 export const staticParamsOf = (locale: Locale) => source.getPages(locale).map((page) => ({ slug: page.slugs }));
 

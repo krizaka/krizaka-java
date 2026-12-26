@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.krizaka.test.architecture.KrizakaArchitecture.Rule;
 import com.tngtech.archunit.ArchConfiguration;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,27 @@ class FrozenRulesTest {
     assertThatThrownBy(
             () -> FrozenRules.check(ArchitectureRules.controllersNamedControllerRule(), BAD))
         .hasMessageContaining("OrderApi");
+  }
+
+  @Test
+  void aFrozenPackageThatGrowsByOneClassFails() {
+    String crowded = "com.krizaka.test.architecture.fixture.standard.breaks.crowded";
+    Map<Rule, String> frozen =
+        Map.of(Rule.MAX_TOP_LEVEL_CLASSES_PER_PACKAGE, "krizaka-internal#8257");
+    JavaClasses eight =
+        new ClassFileImporter()
+            .withImportOption(location -> !location.contains("Winch"))
+            .importPackages(crowded);
+    JavaClasses nine = new ClassFileImporter().importPackages(crowded);
+    record();
+    KrizakaArchitecture.assertStandard(eight, crowded, frozen);
+
+    freeze();
+    assertThatCode(() -> KrizakaArchitecture.assertStandard(eight, crowded, frozen))
+        .doesNotThrowAnyException();
+    assertThatThrownBy(() -> KrizakaArchitecture.assertStandard(nine, crowded, frozen))
+        .hasMessageContaining("[MAX_TOP_LEVEL_CLASSES_PER_PACKAGE]")
+        .hasMessageContaining("holds 9 top-level classes");
   }
 
   @Test

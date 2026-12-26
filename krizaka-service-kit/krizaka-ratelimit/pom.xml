@@ -5,12 +5,12 @@
     <parent>
         <groupId>com.krizaka</groupId>
         <artifactId>krizaka-service-kit</artifactId>
-        <version>0.19.7</version>
+        <version>0.19.8</version>
     </parent>
 
     <artifactId>krizaka-ratelimit</artifactId>
     <name>Krizaka Rate Limit</name>
-    <description>A requests-per-minute limit per key, written once: a token bucket per key (client address by default, or any key you resolve), observe or enforce, 429 with Retry-After as Problem Details, observed. Promoted from the Sovkora edge (ADR-083) and krizaka-users.</description>
+    <description>A requests-per-minute limit per key, written once: a token bucket per key (client address by default, or any key you resolve), observe or enforce, 429 with Retry-After as Problem Details, observed. Promoted from krizaka-users.</description>
 
     <dependencies>
         <dependency>

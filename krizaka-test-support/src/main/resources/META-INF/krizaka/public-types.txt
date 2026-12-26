@@ -86,6 +86,7 @@ com.krizaka.payments.Price
 com.krizaka.payments.stripe.CataloguePlan
 com.krizaka.payments.stripe.CatalogueSync
 com.krizaka.payments.stripe.PlanConfig
+com.krizaka.payments.stripe.SecretKeyMode
 com.krizaka.payments.stripe.StripeConfig
 com.krizaka.payments.stripe.StripePayments
 com.krizaka.payments.stripe.WebhookSignature

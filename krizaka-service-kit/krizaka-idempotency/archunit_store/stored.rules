@@ -1,3 +1,4 @@
 #
-#Thu Nov 12 11:00:36 EST 2026
+#Fri Dec 25 19:44:06 EST 2026
+a\ package\ holds\ at\ most\ 7\ top-level\ classes,\ because\ a\ package\ that\ holds\ more\ is\ several\ features\ in\ one\ folder\:\ split\ it\ by\ feature=32c9d024-9037-494b-a496-4601ec67ffac
 every\ package\ is\ @NullMarked,\ because\ NullAway\ only\ checks\ what\ is\ marked;\ null\ is\ part\ of\ a\ contract,\ not\ a\ convention\ (ADR-015)=c605ff0d-9504-4054-bdd5-ec4e6f5954c2

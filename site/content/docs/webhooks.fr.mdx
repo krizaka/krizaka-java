@@ -12,14 +12,13 @@ description: krizaka-webhooks — signer, envoyer et vérifier des webhooks à l
 
 Un webhook est un POST non authentifié tant que vous ne vérifiez pas qui l'envoie. Le kit les signe et les vérifie selon
 [Standard Webhooks](https://www.standardwebhooks.com) — `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<HMAC-SHA256 en
-base64>` — pour qu'un récepteur puisse utiliser n'importe quelle bibliothèque du commerce. Promu depuis Sovkora et le service de
-notifications.
+base64>` — pour qu'un récepteur puisse utiliser n'importe quelle bibliothèque du commerce. Promu depuis le service de notifications.
 
 ## Recevoir
 
 ```yaml
 krizaka:
-  webhooks.receiving.secrets: whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw   # le courant d'abord ; liste ou valeurs séparées par des virgules
+  webhooks.receiving.secrets: ${WEBHOOK_SECRET}   # le courant d'abord ; liste ou valeurs séparées par des virgules
 ```
 
 ```java

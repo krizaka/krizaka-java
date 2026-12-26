@@ -11,8 +11,7 @@ description: krizaka-idempotency — an HTTP action runs at most once per Idempo
 ```
 
 A client whose connection dropped after your service accepted a request cannot tell whether it ran. Retrying blind pays
-twice, not retrying loses the order. With an `Idempotency-Key` header the retry is safe — promoted from Sovkora, where
-every paid run start works this way.
+twice, not retrying loses the order. With an `Idempotency-Key` header the retry is safe.
 
 ```yaml
 krizaka:

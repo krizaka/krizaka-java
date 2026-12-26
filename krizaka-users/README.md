@@ -2,8 +2,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/krizaka/.github/main/profile/assets/krizaka-dark.svg">
-  <img src="https://raw.githubusercontent.com/krizaka/.github/main/profile/assets/krizaka-light.svg" alt="Krizaka" width="96">
+  <source media="(prefers-color-scheme: dark)" srcset="https://krizaka-assets.b-cdn.net/brand/krizaka/mark-dark.svg?v=57c6a8272f">
+  <img src="https://krizaka-assets.b-cdn.net/brand/krizaka/mark-light.svg?v=c455b3769d" alt="Krizaka" width="96">
 </picture>
 
 # Krizaka Users
@@ -16,7 +16,6 @@ and a typed client.
 
 [![CI](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml/badge.svg)](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/krizaka/krizaka-java/badge)](https://scorecard.dev/viewer/?uri=github.com/krizaka/krizaka-java)
-[![Maven Central](https://img.shields.io/maven-central/v/com.krizaka/krizaka-users-api?color=196df5&label=maven%20central)](https://central.sonatype.com/namespace/com.krizaka)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 [Open source at Krizaka](https://www.krizaka.com/en/open-source) · [Website](https://www.krizaka.com) · [Krizaka on GitHub](https://github.com/krizaka)
@@ -217,7 +216,7 @@ table itself refuses a value that is not an envelope. The admin API (`GET /api/v
 
 ```bash
 ./mvnw verify                        # unit and Testcontainers integration tests (Docker required)
-./mvnw verify -Prelease -Dgpg.skip   # + the sources and javadoc jars Maven Central requires
+./mvnw verify -Prelease -Dgpg.skip   # + the sources and javadoc jars a release needs
 ```
 
 It inherits [`krizaka-parent`](https://github.com/krizaka/krizaka-java) and uses

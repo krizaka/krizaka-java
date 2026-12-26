@@ -12,7 +12,7 @@ description: krizaka-idempotency — une action HTTP s'exécute au plus une fois
 
 Un client dont la connexion a coupé après que ton service a accepté une requête ne peut pas savoir si elle a abouti.
 Réessayer à l'aveugle fait payer deux fois, ne pas réessayer perd la commande. Avec un en-tête `Idempotency-Key`, la
-reprise est sûre — promu depuis Sovkora, où chaque lancement payant fonctionne ainsi.
+reprise est sûre.
 
 ```yaml
 krizaka:

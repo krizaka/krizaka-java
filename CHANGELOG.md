@@ -5,6 +5,21 @@ Versions follow [Semantic Versioning](https://semver.org/) per repository; the B
 [release-please](https://github.com/googleapis/release-please) from the Conventional Commits merged on `main`; the
 hand-written history is under *Before release-please*.
 
+## [0.19.8](https://github.com/krizaka/krizaka-java/compare/v0.19.7...v0.19.8) (2026-12-25)
+
+
+### Bug Fixes
+
+* **billing:** the low-balance event fires exactly when the balance after the settle crosses the threshold ([#372](https://github.com/krizaka/krizaka-java/issues/372)) ([55962b4](https://github.com/krizaka/krizaka-java/commit/55962b426fe56c586c76d0e6b26a180e935704f9))
+* **deps:** billing runs Spring Boot 4.1.3 ([#378](https://github.com/krizaka/krizaka-java/issues/378)) ([01cf811](https://github.com/krizaka/krizaka-java/commit/01cf811260c6fd2dddebbc5c1d786e815b154c78))
+
+
+### Documentation
+
+* **site:** java.krizaka.com answers at /fr/ and /en/, and a shared link shows the validated promise ([#385](https://github.com/krizaka/krizaka-java/issues/385)) ([c109379](https://github.com/krizaka/krizaka-java/commit/c109379beab55e60d4e170fabe9acd9f97bb62f9))
+* **site:** java.krizaka.com opens on the validated home: one BOM to import, an example from a test, six modules ([#382](https://github.com/krizaka/krizaka-java/issues/382)) ([d3ecd7e](https://github.com/krizaka/krizaka-java/commit/d3ecd7ea1b762deb0beb45e566bd0465010d412a))
+* **site:** the guides name no product, claim no repository of ours, and the billing links answer ([#381](https://github.com/krizaka/krizaka-java/issues/381)) ([344158f](https://github.com/krizaka/krizaka-java/commit/344158f37fb8fa73aa181d1c9bfad5809bc7f468))
+
 ## [0.19.7](https://github.com/krizaka/krizaka-java/compare/v0.19.6...v0.19.7) (2026-12-09)
 
 

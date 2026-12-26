@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Where this build reads the released com.krizaka artifacts (krizaka-internal#3345): the binary-compatibility check compares each
+     jar with its latest release. The address is here, and in no published POM: a POM is for good, an address may move
+     (scripts/check-published.mjs reads it here too, and its test refuses an address in a module's POM).
+     Loaded by .mvn/maven.config as the global settings, so your own ~/.m2/settings.xml still applies. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+    <!-- Maven's own default, which this file replaces: no artifact over plain http. -->
+    <mirrors>
+        <mirror>
+            <id>maven-default-http-blocker</id>
+            <mirrorOf>external:http:*</mirrorOf>
+            <name>Pseudo repository to mirror external repositories initially using HTTP.</name>
+            <url>http://0.0.0.0/</url>
+            <blocked>true</blocked>
+        </mirror>
+    </mirrors>
+    <profiles>
+        <profile>
+            <id>krizaka-artifacts</id>
+            <repositories>
+                <repository>
+                    <id>krizaka-artifacts</id>
+                    <url>https://krizaka-prod-builds.tor1.digitaloceanspaces.com/maven/</url>
+                    <releases>
+                        <checksumPolicy>fail</checksumPolicy>
+                    </releases>
+                    <snapshots>
+                        <enabled>false</enabled>
+                    </snapshots>
+                </repository>
+            </repositories>
+        </profile>
+    </profiles>
+    <activeProfiles>
+        <activeProfile>krizaka-artifacts</activeProfile>
+    </activeProfiles>
+</settings>

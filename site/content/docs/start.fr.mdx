@@ -10,7 +10,7 @@ demande **Java 21** et **Spring Boot 4.0**.
 
 ## Où sont les artefacts
 
-Les builds vont dans notre dépôt Maven, qui est privé : il sert nos produits. Rien de nouveau n'est publié dans un registre public pour l'instant, et une version publique sera annoncée sur la [page des versions](https://github.com/krizaka/krizaka-java/releases). Le générateur ci-dessous affiche les versions de la dernière release.
+Rien de nouveau n'est publié dans un registre public pour l'instant, et une version publique sera annoncée sur la [page des versions](https://github.com/krizaka/krizaka-java/releases). Le générateur ci-dessous affiche les versions de la dernière release.
 
 ## Commencer par le BOM et les starters
 
@@ -60,7 +60,7 @@ krizaka:
 
 ## Services de domaine
 
-La couche métier construite sur le kit — réutilisable par toute application, utilisée par Sovkora. Chacun est découpé de
+La couche métier construite sur le kit — réutilisable par toute application. Chacun est découpé de
 la même façon ([ports et adaptateurs](/architecture)) : un contrat `*-api` publié et un `*-client`, un hôte que tu déploies.
 
 | Service | Ce qu'il fait |
@@ -68,6 +68,3 @@ la même façon ([ports et adaptateurs](/architecture)) : un contrat `*-api` pub
 | [`krizaka-users`](/users) | Inscription, connexion (mot de passe, Google, GitHub), récupération du mot de passe, profils, clés d'API, RBAC, jetons de session |
 | [`krizaka-billing`](/billing) | Crédits, portefeuilles, forfaits, abonnements, un catalogue de prix versionné, mesure (réserver → solder → libérer) |
 | [`krizaka-notifications`](/notifications) | E-mail, SMS et webhooks derrière un seul port, pilotés par des événements |
-
-La couche métier propre à Sovkora — intentions et cas d'usage — est documentée avec le moteur :
-[Business Layer](https://www.krizaka.com/docs/sovkora/business).

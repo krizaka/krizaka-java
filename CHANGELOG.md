@@ -5,6 +5,27 @@ Versions follow [Semantic Versioning](https://semver.org/) per repository; the B
 [release-please](https://github.com/googleapis/release-please) from the Conventional Commits merged on `main`; the
 hand-written history is under *Before release-please*.
 
+## [0.20.0](https://github.com/krizaka/krizaka-java/compare/v0.19.8...v0.20.0) (2026-12-26)
+
+
+### Features
+
+* **release:** each release is published to our own Maven repository ([#393](https://github.com/krizaka/krizaka-java/issues/393)) ([59d88b8](https://github.com/krizaka/krizaka-java/commit/59d88b8bac850104bc2a33035ab46e237535e0ec))
+
+
+### Bug Fixes
+
+* **architecture:** a package over seven classes fails the standard, enum or not ([#389](https://github.com/krizaka/krizaka-java/issues/389)) ([150f814](https://github.com/krizaka/krizaka-java/commit/150f814c2cd708b64414d5ff5da756bdf7c48cf4))
+* **archunit:** every Java module calls the ArchUnit standard and the frozen debt only goes down ([#399](https://github.com/krizaka/krizaka-java/issues/399)) ([8a3d256](https://github.com/krizaka/krizaka-java/commit/8a3d256dd17faf166b8e7bd5b728350fb5b6a98a))
+* **billing:** a credit purchase locks the wallet, so every ledger line carries a true balance_after ([#398](https://github.com/krizaka/krizaka-java/issues/398)) ([8746497](https://github.com/krizaka/krizaka-java/commit/874649745589ba461226f8d777913dab44c04f2e))
+* **payments:** test mode is recognised by its prefix, everything else is refused ([#388](https://github.com/krizaka/krizaka-java/issues/388)) ([22eb377](https://github.com/krizaka/krizaka-java/commit/22eb3776eb0f2a3fc513e6dc14e962232c59c5ba))
+* **release:** a deliberate break names its class, and the docs quote what stops a publication ([#395](https://github.com/krizaka/krizaka-java/issues/395)) ([54996cb](https://github.com/krizaka/krizaka-java/commit/54996cbaa6ad6c05b83c7fc934bae221e0a7c94d))
+
+
+### Documentation
+
+* **readme:** the head shows the current mark, at a versioned address ([#386](https://github.com/krizaka/krizaka-java/issues/386)) ([b1e0e3b](https://github.com/krizaka/krizaka-java/commit/b1e0e3b28a0e0a82f18b4fce978f2ee72f20b436))
+
 ## [0.19.8](https://github.com/krizaka/krizaka-java/compare/v0.19.7...v0.19.8) (2026-12-25)
 
 

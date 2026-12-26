@@ -124,6 +124,11 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
     return id;
   }
 
+  private static SettleCreditCommand settlementOf(UUID hold) {
+    return new SettleCreditCommand(
+        hold.toString(), BillableUnit.KILOTOKEN, BigDecimal.ONE, "key-" + UUID.randomUUID());
+  }
+
   private static long held(String actor) {
     return jdbc.queryForObject(
         "SELECT held FROM credit_wallet WHERE actor_id = ?", Long.class, actor);
@@ -172,9 +177,7 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
       String actor = wallet(1_000, 100);
       UUID h1 = hold(actor, 50, true);
       hold(actor, 50, false);
-      SettleCreditCommand settle =
-          new SettleCreditCommand(
-              h1.toString(), BillableUnit.KILOTOKEN, BigDecimal.ONE, "key-" + UUID.randomUUID());
+      SettleCreditCommand settle = settlementOf(h1);
       race(
           List.of(
               v -> ledger.settle(settle),
@@ -268,9 +271,7 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
     for (int round = 0; round < 50; round++) {
       String actor = purchasedWallet(1_000, 50);
       UUID h1 = hold(actor, 50, false);
-      SettleCreditCommand settle =
-          new SettleCreditCommand(
-              h1.toString(), BillableUnit.KILOTOKEN, BigDecimal.ONE, "key-" + UUID.randomUUID());
+      SettleCreditCommand settle = settlementOf(h1);
       race(List.of(v -> ledger.settle(settle), v -> purchase(actor, 100)));
 
       List<long[]> lines = purchasedLines(actor);

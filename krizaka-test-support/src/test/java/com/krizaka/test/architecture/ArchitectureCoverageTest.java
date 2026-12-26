@@ -34,11 +34,25 @@ class ArchitectureCoverageTest {
     file("a/src/main/java/com/x/A.java", "class A {}");
     file("a/src/test/java/com/x/ATest.java", "class ATest {}");
     file("b/src/main/java/com/x/B.java", "class B {}");
-    file("b/src/test/java/com/x/ArchitectureTest.java", "KrizakaArchitecture.assertStandard(c, m)");
+    file(
+        "b/src/test/java/com/x/ArchitectureTest.java", "KrizakaArchitecture.assertStandard(c, m);");
     file("c/src/main/java/com/x/C.java", "class C {}");
-    file("c/src/test/java/com/x/CT.java", "class CT extends StandardArchitectureTest {}");
+    file(
+        "c/src/test/java/com/x/ArchitectureTest.java",
+        "class A extends StandardArchitectureTest {}");
 
     assertThat(ArchitectureCoverage.uncovered(root, Set.of())).containsExactly("a");
+  }
+
+  @Test
+  void aTestThatOnlySpeaksOfTheStandardOrRunsItOnAFixtureIsNoCall() throws IOException {
+    file("a/src/main/java/com/x/A.java", "class A {}");
+    file(
+        "a/src/test/java/com/x/ArchitectureTest.java", "/** Not assertStandard yet. */ class T {}");
+    file("b/src/main/java/com/x/B.java", "class B {}");
+    file("b/src/test/java/com/x/RulesTest.java", "KrizakaArchitecture.assertStandard(FIXTURE, m);");
+
+    assertThat(ArchitectureCoverage.uncovered(root, Set.of())).containsExactly("a", "b");
   }
 
   @Test
@@ -63,6 +77,15 @@ class ArchitectureCoverageTest {
     file("n/archunit_store/id2", "violation three\n");
 
     assertThat(ArchitectureCoverage.frozenLines(root)).isEqualTo(3);
+  }
+
+  @Test
+  void oneFrozenLineMoreFailsAndSoDoesARepaidOneUntilItIsWritten() {
+    assertThat(ArchitectureCoverage.ratchet(5, 5)).isEmpty();
+    assertThat(ArchitectureCoverage.ratchet(6, 5))
+        .hasValueSatisfying(fix -> assertThat(fix).contains("fix the code"));
+    assertThat(ArchitectureCoverage.ratchet(4, 5))
+        .hasValueSatisfying(fix -> assertThat(fix).contains("frozenLines=4"));
   }
 
   private static Path repositoryRoot() {
@@ -113,11 +136,12 @@ class ArchitectureCoverageTest {
   }
 
   @Test
-  void theFrozenLinesNeverExceedTheCeiling() throws IOException {
-    long ceiling = Long.parseLong(data().getProperty("frozenLines"));
+  void theFrozenLinesOfTheRepositoryOnlyGoDown() throws IOException {
+    long written = Long.parseLong(data().getProperty("frozenLines"));
 
-    assertThat(ArchitectureCoverage.frozenLines(repositoryRoot()))
-        .as("frozen violations: fix the code, never freeze more; lower frozenLines when it drops")
-        .isLessThanOrEqualTo(ceiling);
+    assertThat(
+            ArchitectureCoverage.ratchet(
+                ArchitectureCoverage.frozenLines(repositoryRoot()), written))
+        .isEmpty();
   }
 }

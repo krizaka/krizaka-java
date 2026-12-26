@@ -50,10 +50,10 @@ import java.util.regex.Pattern;
  * exists the day the module adopts the standard is frozen — new code passes every rule strictly,
  * and a store is never edited by hand to get a build green.
  *
- * <p><b>Measured.</b> {@code ArchitectureCoverageTest} of this module fails when a module with
- * production Java has no test calling the standard (an exception is named, with its reason, in
- * {@code archunit-coverage.properties}) and when the frozen violation lines of all {@code
- * archunit_store} folders exceed the ceiling recorded there: it only goes down.
+ * <p><b>Measured in krizaka-java.</b> {@code ArchitectureCoverageTest} of this module fails when a
+ * module with production Java has no {@code ArchitectureTest} calling the standard (an exception is
+ * named, with its reason, in {@code archunit-coverage.properties}) and when the frozen lines of all
+ * {@code archunit_store} folders differ from the number written there: it only goes down.
  */
 public final class KrizakaArchitecture {
 

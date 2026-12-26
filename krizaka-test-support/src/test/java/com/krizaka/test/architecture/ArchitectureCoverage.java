@@ -2,11 +2,17 @@ package com.krizaka.test.architecture;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.stream.Stream;
+import java.util.function.Predicate;
 
 /**
  * What the repository's modules do with the ArchUnit standard, read from the files: which module
@@ -17,39 +23,35 @@ final class ArchitectureCoverage {
 
   private static final Set<String> SKIPPED_FOLDERS =
       Set.of("site", "node_modules", "target", ".git", "worktrees");
+  private static final String MAIN_SOURCES = "/src/main/java/";
 
   private ArchitectureCoverage() {}
 
   /** The modules (paths relative to {@code root}) with a Java file under {@code src/main/java}. */
   static Set<String> modulesWithProductionJava(Path root) {
     Set<String> modules = new TreeSet<>();
-    try (Stream<Path> paths = Files.walk(root)) {
-      paths
-          .filter(path -> isUnder(root, path))
-          .filter(path -> path.toString().endsWith(".java"))
-          .filter(path -> path.toString().contains("/src/main/java/"))
-          .forEach(path -> modules.add(moduleOf(root, path)));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
+    for (Path file : files(root, path -> path.toString().contains(MAIN_SOURCES))) {
+      String relative = root.relativize(file).toString();
+      if (relative.endsWith(".java")) {
+        modules.add(relative.substring(0, relative.indexOf(MAIN_SOURCES)));
+      }
     }
     return modules;
   }
 
   /**
-   * Whether a test of the module names {@code assertStandard} or {@code StandardArchitectureTest}.
+   * Whether the module's {@code ArchitectureTest} calls {@code assertStandard} or extends {@code
+   * StandardArchitectureTest}. Another test that runs the standard on a fixture judges no module.
    */
   static boolean callsTheStandard(Path root, String module) {
     Path tests = root.resolve(module).resolve("src/test/java");
-    if (!Files.isDirectory(tests)) {
-      return false;
-    }
-    try (Stream<Path> paths = Files.walk(tests)) {
-      return paths
-          .filter(path -> path.toString().endsWith(".java"))
-          .anyMatch(ArchitectureCoverage::namesTheStandard);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+    return Files.isDirectory(tests)
+        && files(tests, path -> path.endsWith("ArchitectureTest.java")).stream()
+            .map(ArchitectureCoverage::read)
+            .anyMatch(
+                source ->
+                    source.contains("KrizakaArchitecture.assertStandard(")
+                        || source.contains("extends StandardArchitectureTest"));
   }
 
   /** The modules with production Java that neither call the standard nor are exempt. */
@@ -65,40 +67,56 @@ final class ArchitectureCoverage {
 
   /** The violation lines recorded in every {@code archunit_store} folder under {@code root}. */
   static long frozenLines(Path root) {
-    try (Stream<Path> paths = Files.walk(root)) {
-      return paths
-          .filter(path -> isUnder(root, path))
-          .filter(Files::isRegularFile)
-          .filter(path -> "archunit_store".equals(path.getParent().getFileName().toString()))
-          .filter(path -> !"stored.rules".equals(path.getFileName().toString()))
-          .mapToLong(ArchitectureCoverage::nonBlankLines)
-          .sum();
+    return files(root, path -> path.getParent().endsWith("archunit_store")).stream()
+        .filter(path -> !path.endsWith("stored.rules"))
+        .flatMap(path -> read(path).lines())
+        .filter(line -> !line.isBlank())
+        .count();
+  }
+
+  /**
+   * What to do when the frozen lines differ from the number written down; empty when they agree.
+   */
+  static Optional<String> ratchet(long frozen, long written) {
+    if (frozen > written) {
+      return Optional.of(
+          frozen
+              + " frozen violations for "
+              + written
+              + " written: fix the code, never freeze more");
+    }
+    if (frozen < written) {
+      return Optional.of(
+          "debt was paid: write frozenLines=" + frozen + " in archunit-coverage.properties");
+    }
+    return Optional.empty();
+  }
+
+  private static List<Path> files(Path root, Predicate<Path> wanted) {
+    List<Path> found = new ArrayList<>();
+    try {
+      Files.walkFileTree(
+          root,
+          new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attributes) {
+              boolean skipped =
+                  !folder.equals(root) && SKIPPED_FOLDERS.contains(folder.getFileName().toString());
+              return skipped ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+              if (wanted.test(file)) {
+                found.add(file);
+              }
+              return FileVisitResult.CONTINUE;
+            }
+          });
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-  }
-
-  private static boolean isUnder(Path root, Path path) {
-    for (Path part : root.relativize(path)) {
-      if (SKIPPED_FOLDERS.contains(part.toString())) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private static String moduleOf(Path root, Path javaFile) {
-    String relative = root.relativize(javaFile).toString();
-    return relative.substring(0, relative.indexOf("/src/main/java/"));
-  }
-
-  private static boolean namesTheStandard(Path testFile) {
-    String source = read(testFile);
-    return source.contains("assertStandard") || source.contains("StandardArchitectureTest");
-  }
-
-  private static long nonBlankLines(Path file) {
-    return read(file).lines().filter(line -> !line.isBlank()).count();
+    return found;
   }
 
   private static String read(Path file) {

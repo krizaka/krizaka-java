@@ -1,12 +1,15 @@
 # Keeps a release pull request open from the Conventional Commits merged on main (pom.xml versions,
 # CHANGELOG.md). Merging it tags v<version> and creates the GitHub Release.
 #
-# The same run then publishes the release to our own Maven repository (krizaka-internal#3345, ADR JAVA-003): the organisation
+# The same run then publishes the release to our own Maven repository (krizaka-internal#3345, ADR JAVA-004): the organisation
 # pipeline (krizaka/.github maven.yml) verifies the tag, signs it and uploads it. It runs on main, not on the tag, because the
 # environment `release`, which holds the publish key, admits main only.
 #
 # A publication that stopped with a file up cannot run again: its version is used up. Merge the next patch release; it carries
-# everything. When nothing was uploaded, « Re-run failed jobs » is enough. The error says which of the two it is.
+# everything. When nothing was uploaded, « Re-run failed jobs » is enough, within a day: the signed files are kept one day.
+# Later, « Re-run all jobs » is no help (the tag exists): run « Build and sign the release » again from its run, the upload follows.
+# The error says which of the two it is. « not set: MAVEN_PUBLISH_KEY_ID » means that the environment `release` holds no key:
+# run `maven-key-to-java.yml` of krizaka-infra, then the failed jobs again.
 name: Release PR
 
 on:

@@ -93,6 +93,8 @@ jobs:
             echo "::error::the NullAway violation compiled: the profile checks nothing"; exit 1
           fi
           grep -q "NullAway" violation.log || { cat violation.log; echo "::error::the build failed, but not on NullAway"; exit 1; }
+      # The binary-compatibility check bites too: it compares with an earlier release, never with the project's own version.
+      - run: bash canary/compatibility/comparison.test.sh
 
   consumers:
     # Real consumers of the parent from this change (a bug found 2026-10-28: the NullAway profile of #121 broke every

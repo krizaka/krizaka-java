@@ -89,6 +89,7 @@ const NEVER_RELEASED = [];
 test("the binary-compatibility check fails when it finds no release to compare with, except for a new module named here", () => {
   const parent = file("krizaka-parent/pom.xml");
   assert.match(parent, /<japicmp\.skip>\$\{maven\.deploy\.skip\}<\/japicmp\.skip>/, "only a jar that is never deployed is not compared");
+  assert.doesNotMatch(parent, /<\/oldVersion>|<goal>released-version</, "the latest release may have the version of the project: canary/compatibility/comparison.test.sh");
   assert.match(parent, /<japicmp\.neverReleased>false<\/japicmp\.neverReleased>/);
   assert.match(parent, /<ignoreMissingOldVersion>\$\{japicmp\.neverReleased\}<\/ignoreMissingOldVersion>/);
   const root = new URL("..", import.meta.url).pathname;

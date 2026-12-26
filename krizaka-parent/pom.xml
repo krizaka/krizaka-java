@@ -71,7 +71,6 @@
         <spring-boot.version>4.0.10</spring-boot.version>
 
         <!-- Plugin versions -->
-        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
@@ -108,19 +107,16 @@
         <errorprone.version>2.53.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
 
-        <!-- Release behaviour (Central Portal). With autoPublish=false the deployment is uploaded
-             and validated, then waits in the portal for a human to press "Publish": a release on
-             Central can never be deleted, so the first ones are checked by eye. -->
-        <central.autoPublish>false</central.autoPublish>
-        <central.waitUntil>validated</central.waitUntil>
-
-        <!-- Binary compatibility (japicmp, release profile): every jar is compared with its latest
-             published release, and a binary-incompatible change fails the build. A deliberate
-             break — a major version, or a minor before 1.0 (release-please bump-minor-pre-major) —
-             sets japicmp.breakBuildOnBinaryIncompatibleModifications=false in that repository for
-             that release; japicmp.skip turns the comparison off entirely. No published release found
-             (a new artifact, but also a repository that does not answer) fails the build too: only a
-             new jar says so, with japicmp.neverReleased=true in its own POM until its first release. -->
+        <!-- Binary compatibility (japicmp, release profile): every jar is compared with the newest release
+             before the project's own version, and a binary-incompatible change fails the build. A
+             deliberate break — a major version, or a minor before 1.0 (release-please
+             bump-minor-pre-major) — sets japicmp.breakBuildOnBinaryIncompatibleModifications=false in that
+             repository, and takes it out after the release that follows: between two releases the build
+             still compares with the one before the break. japicmp.skip turns the comparison off.
+             No earlier release in any repository of the build fails too: only a new jar says so, with
+             japicmp.neverReleased=true in its own POM until its first release. A repository that does not
+             answer is only a warning for Maven: the check then takes the newest release of the others
+             (krizaka-internal#8431). -->
         <maven.deploy.skip>false</maven.deploy.skip>
         <!-- A jar that is never deployed (a service, an example) has no release to compare with. -->
         <japicmp.skip>${maven.deploy.skip}</japicmp.skip>
@@ -242,11 +238,6 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-gpg-plugin</artifactId>
                     <version>${maven-gpg-plugin.version}</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.sonatype.central</groupId>
-                    <artifactId>central-publishing-maven-plugin</artifactId>
-                    <version>${central-publishing-maven-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>com.github.siom79.japicmp</groupId>
@@ -484,8 +475,7 @@
                and MAVEN_GPG_PASSPHRASE;
              The registry is configuration (ADR-019, krizaka/.github): `release` alone is registry-neutral and
              deploys wherever -DaltDeploymentRepository points. A release goes to our own Maven repository
-             (ADR JAVA-003): the pipeline deploys into a folder, then uploads it. Maven Central is set aside;
-             `-Pregistry-central`, its upload, is used by nothing today.
+             (ADR JAVA-004): the pipeline deploys into a folder, then uploads it. None goes to Maven Central.
 
              `-Dgpg.skip` runs the whole profile without a key: CI does that on every pull request,
              so a javadoc error is found the day it is written, not on release day. -->
@@ -542,49 +532,10 @@
                             </execution>
                         </executions>
                     </plugin>
-                    <!-- SemVer is checked, not promised: the jar is compared with the latest release
-                         of the same artifact in the repositories of the build (releasedVersion.version, resolved
-                         by build-helper; none found fails, unless the artifact is new). -->
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>build-helper-maven-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>latest-release</id>
-                                <goals>
-                                    <goal>released-version</goal>
-                                </goals>
-                            </execution>
-                            <!-- An artifact never released leaves releasedVersion.version unset:
-                                 compare with 0.0.0, which does not exist: the check fails, and
-                                 japicmp.neverReleased lets a first release through. -->
-                            <execution>
-                                <id>japicmp-old-version-or-none</id>
-                                <goals>
-                                    <goal>regex-property</goal>
-                                </goals>
-                                <configuration>
-                                    <name>japicmp.prefixedOldVersion</name>
-                                    <value>v${releasedVersion.version}</value>
-                                    <regex>^v\$\{.*\}$</regex>
-                                    <replacement>v0.0.0</replacement>
-                                    <failIfNoMatch>false</failIfNoMatch>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>japicmp-old-version</id>
-                                <goals>
-                                    <goal>regex-property</goal>
-                                </goals>
-                                <configuration>
-                                    <name>japicmp.oldVersion</name>
-                                    <value>${japicmp.prefixedOldVersion}</value>
-                                    <regex>^v</regex>
-                                    <replacement/>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
+                    <!-- SemVer is checked, not promised. No <oldVersion>: japicmp then takes the newest release
+                         strictly before ${project.version}. Naming the latest release compares a jar with
+                         itself: between two releases it has the project's version, and Maven answers with
+                         the jar being built (canary/compatibility proves it on a real build). -->
                     <plugin>
                         <groupId>com.github.siom79.japicmp</groupId>
                         <artifactId>japicmp-maven-plugin</artifactId>
@@ -599,14 +550,6 @@
                         </executions>
                         <configuration>
                             <skip>${japicmp.skip}</skip>
-                            <oldVersion>
-                                <dependency>
-                                    <groupId>${project.groupId}</groupId>
-                                    <artifactId>${project.artifactId}</artifactId>
-                                    <version>${japicmp.oldVersion}</version>
-                                    <type>${project.packaging}</type>
-                                </dependency>
-                            </oldVersion>
                             <parameter>
                                 <breakBuildOnBinaryIncompatibleModifications>${japicmp.breakBuildOnBinaryIncompatibleModifications}</breakBuildOnBinaryIncompatibleModifications>
                                 <onlyBinaryIncompatible>true</onlyBinaryIncompatible>
@@ -615,25 +558,6 @@
                                 <skipXmlReport>true</skipXmlReport>
                                 <skipHtmlReport>true</skipHtmlReport>
                             </parameter>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-        <!-- `./mvnw -Prelease,registry-central deploy` — the Central Portal upload (extension plugin: it takes over the
-             deploy phase). Not part of `release`, so `release` alone stays registry-neutral. -->
-        <profile>
-            <id>registry-central</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.sonatype.central</groupId>
-                        <artifactId>central-publishing-maven-plugin</artifactId>
-                        <extensions>true</extensions>
-                        <configuration>
-                            <publishingServerId>central</publishingServerId>
-                            <autoPublish>${central.autoPublish}</autoPublish>
-                            <waitUntil>${central.waitUntil}</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>

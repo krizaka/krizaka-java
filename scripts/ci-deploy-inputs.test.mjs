@@ -27,6 +27,17 @@ test("the publish job passes the signing pair and the publish key by name, never
   assert.doesNotMatch(release, /secrets: inherit/);
 });
 
+test("no POM keeps a way to Maven Central: a published POM is for good", () => {
+  for (const module of ["parent", "service-kit", "users", "billing"]) {
+    const pom = readFileSync(new URL(`../krizaka-${module}/pom.xml`, import.meta.url), "utf8");
+    assert.doesNotMatch(pom, /central-publishing|registry-central|<central\./, module);
+  }
+});
+
+test("the canary job runs the compatibility check on a real build", () => {
+  assert.match(ci, /\n {2}canary:[\s\S]*?run: bash canary\/compatibility\/comparison\.test\.sh\n/);
+});
+
 test("ci.yml publishes nothing: no tag trigger, registry none, no signing or publish secret", () => {
   assert.match(ci, /\n {6}registry: none\b/);
   assert.doesNotMatch(ci, /\n {4}tags:|MAVEN_(GPG|PUBLISH)_/);

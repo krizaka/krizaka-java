@@ -251,14 +251,15 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
   @Test
   void concurrentPurchasesWriteConsecutiveBalances() throws Exception {
     for (int round = 0; round < 50; round++) {
-      String actor = "actor-" + UUID.randomUUID();
+      // The wallet exists already: creating it would put the two purchases one after the other.
+      String actor = purchasedWallet(1_000, 0);
       race(List.of(v -> purchase(actor, 100), v -> purchase(actor, 100)));
 
       List<Long> balances = new ArrayList<>();
       purchasedLines(actor).forEach(line -> balances.add(line[1]));
       balances.sort(Long::compare);
-      assertThat(balances).as("balance_after, round %d", round).containsExactly(100L, 200L);
-      assertThat(purchased(actor)).as("wallet, round %d", round).isEqualTo(200);
+      assertThat(balances).as("balance_after, round %d", round).containsExactly(1_100L, 1_200L);
+      assertThat(purchased(actor)).as("wallet, round %d", round).isEqualTo(1_200);
     }
   }
 

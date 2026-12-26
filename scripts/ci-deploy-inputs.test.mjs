@@ -61,3 +61,22 @@ test("the plugin the signing job runs to read the version is pinned: nothing new
   const managed = parent.slice(parent.indexOf("<pluginManagement>"), parent.indexOf("</pluginManagement>"));
   assert.match(managed, /<artifactId>maven-help-plugin<\/artifactId>\s*<version>\d+\.\d+\.\d+<\/version>/);
 });
+
+test("the docs quote the names the upload prints when the publish key is missing (krizaka-internal#8447)", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const printed = "« not set: ARTIFACT_REPOSITORY_ACCESS_KEY_ID, ARTIFACT_REPOSITORY_SECRET_ACCESS_KEY »";
+  for (const text of [readme, release]) {
+    const flat = text.replaceAll(/\n#?\s*/g, " ");
+    assert.ok(flat.includes(printed));
+    assert.doesNotMatch(flat, /not set: MAVEN_/);
+  }
+});
+
+test("a deliberate break frees the classes a module names, none by default, and the canary proves it on a real build (krizaka-internal#8447)", () => {
+  const parent = readFileSync(new URL("../krizaka-parent/pom.xml", import.meta.url), "utf8");
+  assert.match(parent, /<japicmp\.deliberateBreaks\/>/);
+  assert.match(parent, /<excludes>\s*<exclude>\$\{japicmp\.deliberateBreaks\}<\/exclude>\s*<\/excludes>/);
+  const canary = readFileSync(new URL("../canary/compatibility/comparison.test.sh", import.meta.url), "utf8");
+  assert.match(canary, /\naccepted "a class named as a deliberate break may change" /);
+  assert.match(canary, /\nrefused "a deliberate break frees the class it names, and no other" "METHOD_REMOVED" /);
+});

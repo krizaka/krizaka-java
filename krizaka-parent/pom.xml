@@ -110,9 +110,11 @@
         <!-- Binary compatibility (japicmp, release profile): every jar is compared with the newest release
              before the project's own version, and a binary-incompatible change fails the build. A
              deliberate break — a major version, or a minor before 1.0 (release-please
-             bump-minor-pre-major) — sets japicmp.breakBuildOnBinaryIncompatibleModifications=false in that
-             repository, and takes it out after the release that follows: between two releases the build
-             still compares with the one before the break. japicmp.skip turns the comparison off.
+             bump-minor-pre-major) — names its classes in japicmp.deliberateBreaks, in the POM of that
+             module: full names, separated by « ; ». The rest of the module stays compared. The names go
+             out after the release that follows: between two releases the build still compares with the one
+             before the break. japicmp.breakBuildOnBinaryIncompatibleModifications=false frees a whole
+             module and japicmp.skip turns the comparison off: a last resort.
              No earlier release in any repository of the build fails too: only a new jar says so, with
              japicmp.neverReleased=true in its own POM until its first release. A repository that does not
              answer is only a warning for Maven: the check then takes the newest release of the others
@@ -121,6 +123,7 @@
         <!-- A jar that is never deployed (a service, an example) has no release to compare with. -->
         <japicmp.skip>${maven.deploy.skip}</japicmp.skip>
         <japicmp.neverReleased>false</japicmp.neverReleased>
+        <japicmp.deliberateBreaks/>
         <japicmp.breakBuildOnBinaryIncompatibleModifications>true</japicmp.breakBuildOnBinaryIncompatibleModifications>
 
         <!-- The surefire/failsafe argLine is completed by JaCoCo's prepare-agent; this default
@@ -537,7 +540,7 @@
                          itself: between two releases it has the project's version, and Maven answers with
                          the jar being built (canary/compatibility proves it on a real build). The cost: what the latest
                          release added and a change removes is seen on the release pull request, which moves the
-                         version, and not before; nothing is published without that check. -->
+                         version, and not before. What a deliberate break names is published without that check. -->
                     <plugin>
                         <groupId>com.github.siom79.japicmp</groupId>
                         <artifactId>japicmp-maven-plugin</artifactId>
@@ -554,6 +557,9 @@
                             <skip>${japicmp.skip}</skip>
                             <parameter>
                                 <breakBuildOnBinaryIncompatibleModifications>${japicmp.breakBuildOnBinaryIncompatibleModifications}</breakBuildOnBinaryIncompatibleModifications>
+                                <excludes>
+                                    <exclude>${japicmp.deliberateBreaks}</exclude>
+                                </excludes>
                                 <onlyBinaryIncompatible>true</onlyBinaryIncompatible>
                                 <ignoreMissingOldVersion>${japicmp.neverReleased}</ignoreMissingOldVersion>
                                 <skipPomModules>true</skipPomModules>

@@ -135,11 +135,14 @@ One repository, one version: every module carries the version of the release, an
   unsigned file and a version that is already there.
 - **When a publication stops**, its error says what to do. With a file up, the version is used up: the next patch release replaces it. When
   nothing was uploaded, run the failed jobs again. The signed files are kept one day: later, run the job « Build and sign the release »
-  again, and the upload follows. « not set: MAVEN_PUBLISH_KEY_ID » means that the environment `release` holds no key yet.
-- **Binary compatibility** — the `release` profile compares every jar with the newest release before its own version (japicmp)
-  and fails on a binary-incompatible change. A deliberate break (a major, or a minor before 1.0) sets
-  `japicmp.breakBuildOnBinaryIncompatibleModifications=false` in that repository, until the release that follows. No earlier release
-  found fails too. A new jar says so until its first release: `japicmp.neverReleased=true` in its POM, and its name in the test
+  again, and the upload follows. « not set: ARTIFACT_REPOSITORY_ACCESS_KEY_ID,
+  ARTIFACT_REPOSITORY_SECRET_ACCESS_KEY » means that the environment `release` holds no key yet.
+- **Binary compatibility** — the `release` profile compares every jar with the newest release before its own version (japicmp) and
+  fails on a binary-incompatible change. A deliberate break (a major, or a minor before 1.0) names its classes in
+  `japicmp.deliberateBreaks` in the POM of that module (full names, separated by `;`), until the release that follows. Those classes
+  are published without the check, the rest of the module is still compared. `krizaka-users` and `krizaka-billing` still free every
+  class, with the older `japicmp.breakBuildOnBinaryIncompatibleModifications=false`. No earlier release found fails too. A new jar
+  says so until its first release: `japicmp.neverReleased=true` in its POM, and its name in the test
   `scripts/check-published.test.mjs`. A jar that is never deployed (`maven.deploy.skip`) is not compared.
 - **Signature** — the Bouncy Castle signer of `maven-gpg-plugin` reads `MAVEN_GPG_KEY` (ASCII-armoured private key) and
   `MAVEN_GPG_PASSPHRASE`; no `gpg` binary is needed. The public key is

@@ -36,13 +36,13 @@ public final class CatalogueSync {
 
   private final StripeClient client;
   private final String product;
-  private final boolean live;
+  private final SecretKeyMode mode;
   private final boolean owner;
 
   /**
    * Creates the sync.
    *
-   * @param secretKey the API key; {@code sk_live_} means live mode
+   * @param secretKey the API key; it decides the mode ({@link SecretKeyMode#of})
    * @param apiBase the API's base URL, {@code null} for Stripe's own
    * @param product marks what this catalogue created ({@code metadata.product})
    * @param owner true when the owner approved a live run
@@ -50,7 +50,7 @@ public final class CatalogueSync {
   public CatalogueSync(String secretKey, @Nullable String apiBase, String product, boolean owner) {
     this.client = StripeClients.create(secretKey, apiBase);
     this.product = product;
-    this.live = secretKey.startsWith("sk_live_");
+    this.mode = SecretKeyMode.of(secretKey);
     this.owner = owner;
   }
 
@@ -63,7 +63,7 @@ public final class CatalogueSync {
    *     call
    */
   public List<Result> sync(List<CataloguePlan> plans) {
-    if (live && !owner) {
+    if (mode == SecretKeyMode.LIVE && !owner) {
       throw new PaymentsException(403, "Live mode is the owner's: refusing");
     }
     return plans.stream().map(this::syncOne).toList();

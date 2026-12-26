@@ -70,28 +70,32 @@ class StandardRulesSpeakTest {
 
   @Test
   void aPackageOfEightClassesWithAnEnumFailsTheStandardAndIsNamed() {
-    JavaClasses crowded = classes(CROWDED);
+    JavaClasses eight = crowdedWithout("Winch");
 
-    assertThatThrownBy(() -> KrizakaArchitecture.assertStandard(crowded, CROWDED))
+    assertThatThrownBy(() -> KrizakaArchitecture.assertStandard(eight, CROWDED))
         .hasMessageContaining("Package '" + CROWDED + "' holds 8 top-level classes (max 7)");
   }
 
   @Test
   void aCrowdedPackageIsFoundWhenItsFirstClassComesFromAnotherArtifact() {
-    JavaClasses withoutTheFirst =
-        new ClassFileImporter()
-            .withImportOption(location -> !location.contains("Bolt"))
-            .importPackages(CROWDED);
+    JavaClasses withoutTheFirst = crowdedWithout("Bolt");
 
     assertThatThrownBy(() -> KrizakaArchitecture.assertStandard(withoutTheFirst, CROWDED))
-        .hasMessageContaining("Package '" + CROWDED + "' holds 8 top-level classes (max 7)");
+        .hasMessageContaining("Package '" + CROWDED + "' holds 9 top-level classes (max 7)");
   }
 
   @Test
   void theArrayTypeOfAnEnumIsNotAClassOfThePackage() {
-    JavaClasses crowded = classes(CROWDED);
+    JavaClasses nine = classes(CROWDED);
 
-    assertThatCode(() -> CodeRules.assertMaxTopLevelClassesPerPackage(crowded, CROWDED, 8))
+    assertThatCode(() -> CodeRules.assertMaxTopLevelClassesPerPackage(nine, CROWDED, 9))
         .doesNotThrowAnyException();
+  }
+
+  /** The crowded package without one class file; a class that others use stays known by name. */
+  private static JavaClasses crowdedWithout(String className) {
+    return new ClassFileImporter()
+        .withImportOption(location -> !location.contains(className))
+        .importPackages(CROWDED);
   }
 }

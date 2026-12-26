@@ -1,6 +1,6 @@
 package com.krizaka.test.architecture.fixture.standard.breaks.crowded;
 
-/** One of eight; it uses the first one by name. */
+/** One of nine; it uses the first one by name. */
 public class Gear {
 
   private final Bolt bolt = new Bolt();

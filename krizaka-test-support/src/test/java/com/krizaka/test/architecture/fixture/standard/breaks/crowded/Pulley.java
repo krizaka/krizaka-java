@@ -1,4 +1,4 @@
 package com.krizaka.test.architecture.fixture.standard.breaks.crowded;
 
-/** One of eight. */
+/** One of nine. */
 public class Pulley {}

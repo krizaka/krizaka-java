@@ -925,7 +925,7 @@ public final class CodeRules {
    *
    * <p>A package that grows past a handful of types is several features in one folder; the limit
    * forces the split by feature. One violation is reported per package, whatever its first class
-   * is, so a frozen store stays stable when classes are added to a package already over the limit.
+   * is. It holds the count and the names, so a frozen package that grows fails again.
    *
    * @param modulePackage the module's root package
    * @param max the most top-level classes one package may hold

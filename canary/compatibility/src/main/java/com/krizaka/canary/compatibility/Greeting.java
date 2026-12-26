@@ -6,7 +6,7 @@ public final class Greeting {
   private Greeting() {}
 
   /** The greeting. */
-  public static String hello() {
-    return "hello";
+  public static String hello(String name) {
+    return "Hello " + name;
   }
 }

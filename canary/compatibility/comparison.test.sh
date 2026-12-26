@@ -16,29 +16,32 @@ releases="$work/releases"
 
 # release <version> <source folder>: puts one release of the library in the test repository.
 release() {
-  local folder="$releases/com/krizaka/$artifact/$1"
-  mkdir -p "$folder" "$work/classes-$1"
-  javac --release 21 -d "$work/classes-$1" "$2/com/krizaka/canary/compatibility/Greeting.java"
-  jar --create --file "$folder/$artifact-$1.jar" -C "$work/classes-$1" .
+  local version="$1" sources="$2"
+  local folder="$releases/com/krizaka/$artifact/$version" classes="$work/classes-$version"
+  mkdir -p "$folder" "$classes"
+  javac --release 21 -d "$classes" "$sources/com/krizaka/canary/compatibility/Greeting.java"
+  jar --create --file "$folder/$artifact-$version.jar" -C "$classes" .
   printf '<project><modelVersion>4.0.0</modelVersion><groupId>com.krizaka</groupId><artifactId>%s</artifactId><version>%s</version></project>\n' \
-    "$artifact" "$1" > "$folder/$artifact-$1.pom"
+    "$artifact" "$version" > "$folder/$artifact-$version.pom"
 }
 
 # build <folder>: verifies the library with the release profile against the releases of $work/<folder>, its log in
 # $work/build.log. The repository takes the folder's name: Maven remembers what a name answered.
 build() {
+  local folder="$1"
   "$root/mvnw" -B -ntp -f "$here/pom.xml" clean verify -Prelease -Dgpg.skip -Dmaven.javadoc.skip \
-    "-Dcanary.repository=canary-$1" "-Dcanary.releases=file://$work/$1" > "$work/build.log" 2>&1
+    "-Dcanary.repository=canary-$folder" "-Dcanary.releases=file://$work/$folder" > "$work/build.log" 2>&1
 }
 
 # refused <case> <words the log must have> <folder>
 refused() {
-  if build "$3"; then
-    echo "::error::$1: the build passed"
+  local case="$1" words="$2" folder="$3"
+  if build "$folder"; then
+    echo "::error::$case: the build passed"
     exit 1
   fi
-  grep -qF -- "$2" "$work/build.log" || { cat "$work/build.log"; echo "::error::$1: the build failed for another reason"; exit 1; }
-  echo "ok - $1"
+  grep -qF -- "$words" "$work/build.log" || { cat "$work/build.log"; echo "::error::$case: the build failed for another reason"; exit 1; }
+  echo "ok - $case"
 }
 
 release 0.0.1 "$here/src/released/java"

@@ -44,3 +44,9 @@ test("once published, the release run checks that every module of the tag is in 
   assert.match(published, /ref: \$\{\{ needs\.release-please\.outputs\.tag_name \}\}/);
   assert.match(published, /node scripts\/check-published\.mjs "\$TAG"/);
 });
+
+test("the plugin the signing job runs to read the version is pinned: nothing newer runs beside the key", () => {
+  const parent = readFileSync(new URL("../krizaka-parent/pom.xml", import.meta.url), "utf8");
+  const managed = parent.slice(parent.indexOf("<pluginManagement>"), parent.indexOf("</pluginManagement>"));
+  assert.match(managed, /<artifactId>maven-help-plugin<\/artifactId>\s*<version>\d+\.\d+\.\d+<\/version>/);
+});

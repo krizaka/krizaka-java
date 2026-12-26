@@ -61,3 +61,13 @@ test("the plugin the signing job runs to read the version is pinned: nothing new
   const managed = parent.slice(parent.indexOf("<pluginManagement>"), parent.indexOf("</pluginManagement>"));
   assert.match(managed, /<artifactId>maven-help-plugin<\/artifactId>\s*<version>\d+\.\d+\.\d+<\/version>/);
 });
+
+test("the docs quote the names the upload prints when the publish key is missing (krizaka-internal#8447)", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const printed = "« not set: ARTIFACT_REPOSITORY_ACCESS_KEY_ID, ARTIFACT_REPOSITORY_SECRET_ACCESS_KEY »";
+  for (const text of [readme, release]) {
+    const flat = text.replaceAll(/\n#?\s*/g, " ");
+    assert.ok(flat.includes(printed));
+    assert.doesNotMatch(flat, /not set: MAVEN_/);
+  }
+});

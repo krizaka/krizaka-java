@@ -25,22 +25,32 @@ release() {
     "$artifact" "$version" > "$folder/$artifact-$version.pom"
 }
 
-# build <folder>: verifies the library with the release profile against the releases of $work/<folder>, its log in
-# $work/build.log. The repository takes the folder's name: Maven remembers what a name answered.
+# build <folder> [maven option...]: verifies the library with the release profile against the releases of $work/<folder>,
+# its log in $work/build.log. The repository takes the folder's name: Maven remembers what a name answered.
 build() {
   local folder="$1"
+  shift
   "$root/mvnw" -B -ntp -f "$here/pom.xml" clean verify -Prelease -Dgpg.skip -Dmaven.javadoc.skip \
-    "-Dcanary.repository=canary-$folder" "-Dcanary.releases=file://$work/$folder" > "$work/build.log" 2>&1
+    "-Dcanary.repository=canary-$folder" "-Dcanary.releases=file://$work/$folder" "$@" > "$work/build.log" 2>&1
 }
 
-# refused <case> <words the log must have> <folder>
+# refused <case> <words the log must have> <folder> [maven option...]
 refused() {
-  local case="$1" words="$2" folder="$3"
-  if build "$folder"; then
+  local case="$1" words="$2"
+  shift 2
+  if build "$@"; then
     echo "::error::$case: the build passed"
     exit 1
   fi
   grep -qF -- "$words" "$work/build.log" || { cat "$work/build.log"; echo "::error::$case: the build failed for another reason"; exit 1; }
+  echo "ok - $case"
+}
+
+# accepted <case> <folder> [maven option...]
+accepted() {
+  local case="$1"
+  shift
+  build "$@" || { cat "$work/build.log"; echo "::error::$case: the build failed"; exit 1; }
   echo "ok - $case"
 }
 
@@ -53,3 +63,7 @@ refused "a method removed since an earlier release fails, even when the latest r
   "METHOD_REMOVED" releases
 mkdir -p "$work/empty"
 refused "a jar with no earlier release fails, unless it is named as new" "Could not find previous version" empty
+accepted "a class named as a deliberate break may change" releases \
+  -Djapicmp.deliberateBreaks=com.krizaka.canary.compatibility.Greeting
+refused "a deliberate break frees the class it names, and no other" "METHOD_REMOVED" releases \
+  "-Djapicmp.deliberateBreaks=com.krizaka.canary.compatibility.Farewell;com.krizaka.canary.compatibility.Gone"

@@ -8,8 +8,8 @@
 # A publication that stopped with a file up cannot run again: its version is used up. Merge the next patch release; it carries
 # everything. When nothing was uploaded, « Re-run failed jobs » is enough, within a day: the signed files are kept one day.
 # Later, « Re-run all jobs » is no help (the tag exists): run « Build and sign the release » again from its run, the upload follows.
-# The error says which of the two it is. « not set: MAVEN_PUBLISH_KEY_ID » means that the environment `release` holds no key:
-# run `maven-key-to-java.yml` of krizaka-infra, then the failed jobs again.
+# The error says which of the two it is. « not set: ARTIFACT_REPOSITORY_ACCESS_KEY_ID, ARTIFACT_REPOSITORY_SECRET_ACCESS_KEY »
+# means that the environment `release` holds no key: run `maven-key-to-java.yml` of krizaka-infra, then the failed jobs again.
 name: Release PR
 
 on:

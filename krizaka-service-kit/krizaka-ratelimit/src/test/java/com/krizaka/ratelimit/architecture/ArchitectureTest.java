@@ -9,6 +9,8 @@ class ArchitectureTest extends StandardArchitectureTest {
         "com.krizaka.ratelimit",
         "FIELDS_PRIVATE",
         "krizaka-internal#3259",
+        "MAX_TOP_LEVEL_CLASSES_PER_PACKAGE",
+        "krizaka-internal#3259",
         "EVERY_PACKAGE_NULL_MARKED",
         "krizaka-internal#3259");
   }

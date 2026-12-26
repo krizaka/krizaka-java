@@ -24,6 +24,8 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -922,8 +924,8 @@ public final class CodeRules {
    * not count; interfaces, enums and records do).
    *
    * <p>A package that grows past a handful of types is several features in one folder; the limit
-   * forces the split by feature. One violation is reported per package, on its first class by name,
-   * so a frozen store stays stable when classes are added to a package already over the limit.
+   * forces the split by feature. One violation is reported per package, whatever its first class
+   * is. It holds the count and the names, so a frozen package that grows fails again.
    *
    * @param modulePackage the module's root package
    * @param max the most top-level classes one package may hold
@@ -963,10 +965,17 @@ public final class CodeRules {
 
   private static ArchCondition<JavaClass> holdAtMostTopLevelClasses(int max) {
     return new ArchCondition<>("hold at most " + max + " top-level classes") {
+      private final Set<String> reported = new HashSet<>();
+
+      @Override
+      public void init(Collection<JavaClass> checked) {
+        reported.clear();
+      }
+
       @Override
       public void check(JavaClass javaClass, ConditionEvents events) {
         List<String> topLevel = topLevelClassNames(javaClass);
-        if (topLevel.size() > max && topLevel.get(0).equals(javaClass.getName())) {
+        if (topLevel.size() > max && reported.add(javaClass.getPackageName())) {
           events.add(
               SimpleConditionEvent.violated(
                   javaClass,
@@ -978,10 +987,14 @@ public final class CodeRules {
     };
   }
 
-  /** The top-level classes of the package of {@code javaClass}, sorted by name. */
+  /**
+   * The top-level classes of the package of {@code javaClass}, sorted by name. ArchUnit also puts
+   * the array types of the package there (every enum brings one): they are not classes of ours.
+   */
   private static List<String> topLevelClassNames(JavaClass javaClass) {
     return javaClass.getPackage().getClasses().stream()
         .filter(JavaClass::isTopLevelClass)
+        .filter(type -> !type.isArray())
         .filter(type -> !"package-info".equals(type.getSimpleName()))
         .map(JavaClass::getName)
         .sorted()

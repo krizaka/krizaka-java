@@ -2,7 +2,7 @@
 
 > The short contract is [AGENTS.md](../AGENTS.md); this file keeps the detail.
 
-> The build foundation of every **Krizaka** JVM artifact (`com.krizaka`, published on Maven Central). It is not part of
+> The build foundation of every **Krizaka** JVM artifact (`com.krizaka`, published in our own Maven repository). It is not part of
 > a product: Sovkora consumes it (its `sovkora-parent` inherits `krizaka-parent`), and so can any application.
 > When this repository is cloned inside the Sovkora workspace (`krizaka/krizaka-java`), the workspace contract
 > ([`krizaka/sovkora/AGENTS.md`](https://github.com/krizaka/sovkora/blob/main/AGENTS.md)) applies as well.
@@ -32,7 +32,7 @@
   (`.mvn/maven.config`): its parent cannot resolve the rules it ships with.
 - **Nothing Sovkora-specific** (Spring AI, `.env` profiles, SonarCloud, governance rules) — those belong to
   `sovkora-parent` in `krizaka/sovkora-build`.
-- Maven Central requirements are part of the build, not of the release day: CI runs `verify -Prelease -Dgpg.skip` on
+- What a release needs is part of the build, not of the release day: CI runs `verify -Prelease -Dgpg.skip` on
   every change, so a missing javadoc or source jar fails the pull request.
 
 ## Tests
@@ -147,7 +147,7 @@ How a Java module is written, order of work first. Each rule points to the test 
 
 1. `./mvnw verify -Prelease -Dgpg.skip` is green.
 2. Inside the Sovkora workspace, `./mvnw install` from the workspace root is green (every consumer still builds).
-3. A change to the release mechanics is reflected in [README.md](../README.md#releasing-to-maven-central) and in the
+3. A change to the release mechanics is reflected in [README.md](../README.md#releasing) and in the
    organisation pipeline (`krizaka/.github/.github/workflows/maven.yml`).
 
 ## Search engines & AI assistants (Krizaka family contract)

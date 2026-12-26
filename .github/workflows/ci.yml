@@ -1,14 +1,11 @@
-# Verifies the parent POM and the BOM on every change (with the release profile, unsigned). A v* tag builds and verifies
-# and deploys nowhere: `registry: none` until the Spaces repository exists (krizaka-internal#3345, founder 2026-11-14:
-# nothing is published to Maven Central). Central only comes back by passing `registry: central` explicitly (the monthly
-# public release, krizaka-internal#3343), and a test refuses it in a normal release. The pipeline is the organisation's:
+# Verifies the parent POM and the BOM on every change (with the release profile, unsigned), and publishes nothing: a release is
+# published by release-please.yml, from main (krizaka-internal#3345). The pipeline is the organisation's:
 # krizaka/.github/.github/workflows/maven.yml.
 name: CI
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   merge_group:
   workflow_dispatch:
@@ -26,7 +23,7 @@ jobs:
     permissions:
       contents: read
     with:
-      registry: none   # a tag run deploys nowhere (krizaka-internal#3345, #3554)
+      registry: none   # release-please.yml publishes the releases
       threads: "2"
       sonar: true   # CI analysis with JaCoCo coverage; the merge queue branch is analysed too
       # The CI scripts' own tests, with coverage: their lcov joins the JaCoCo report in the SonarCloud analysis (krizaka-internal#3553).

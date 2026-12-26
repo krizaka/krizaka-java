@@ -16,7 +16,6 @@ properties.
 
 [![CI](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml/badge.svg)](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/krizaka/krizaka-java/badge)](https://scorecard.dev/viewer/?uri=github.com/krizaka/krizaka-java)
-[![Maven Central](https://img.shields.io/maven-central/v/com.krizaka/krizaka-security?color=196df5&label=maven%20central)](https://central.sonatype.com/namespace/com.krizaka)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=krizaka_krizaka-java&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=krizaka_krizaka-java) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=krizaka_krizaka-java&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=krizaka_krizaka-java) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=krizaka_krizaka-java&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=krizaka_krizaka-java) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=krizaka_krizaka-java&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=krizaka_krizaka-java) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=krizaka_krizaka-java&metric=coverage)](https://sonarcloud.io/summary/new_code?id=krizaka_krizaka-java)
 
@@ -354,7 +353,7 @@ changing a property:
 
 ```bash
 ./mvnw verify                        # tests, formatting, coverage
-./mvnw verify -Prelease -Dgpg.skip   # + the sources and javadoc jars Maven Central requires
+./mvnw verify -Prelease -Dgpg.skip   # + the sources and javadoc jars a release needs
 ```
 
 It inherits [`krizaka-parent`](https://github.com/krizaka/krizaka-java): build it first, or let CI do it.
@@ -363,10 +362,8 @@ It inherits [`krizaka-parent`](https://github.com/krizaka/krizaka-java): build i
 
 Pull request titles are [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `feat!:` —
 checked by `commitlint`; the squash merge keeps the title). [release-please](https://github.com/googleapis/release-please)
-keeps a release pull request open on `main`; merging it sets the version in every `pom.xml`, writes the CHANGELOG, tags
-`v<version>` and dispatches CI on that tag, which signs and uploads to Maven Central (organisation pipeline; the
-registry is the `registry:` input of the workflow). Before merging it, the kit's `krizaka-parent` and `krizaka-java.version` must name a
-`krizaka-java` release on Maven Central — the release refuses any `-SNAPSHOT` parent.
+keeps a release pull request open on `main`; merging it releases the whole repository at one version, in our own Maven
+repository: [where the blocks are published](../README.md#where-the-blocks-are-published).
 
 ## Contributing
 

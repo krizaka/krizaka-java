@@ -15,7 +15,6 @@ contract and a typed client, so every other service bills through one ledger.
 
 [![CI](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml/badge.svg)](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/krizaka/krizaka-java/badge)](https://scorecard.dev/viewer/?uri=github.com/krizaka/krizaka-java)
-[![Maven Central](https://img.shields.io/maven-central/v/com.krizaka/krizaka-billing-api?color=196df5&label=maven%20central)](https://central.sonatype.com/namespace/com.krizaka)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 [Open source at Krizaka](https://www.krizaka.com/en/open-source) · [Website](https://www.krizaka.com) · [Krizaka on GitHub](https://github.com/krizaka)
@@ -112,7 +111,7 @@ not configuration.
 
 ```bash
 ./mvnw verify                        # unit and Testcontainers integration tests (Docker required)
-./mvnw verify -Prelease -Dgpg.skip   # + the sources and javadoc jars Maven Central requires
+./mvnw verify -Prelease -Dgpg.skip   # + the sources and javadoc jars a release needs
 ```
 
 It inherits [`krizaka-parent`](https://github.com/krizaka/krizaka-java) and uses

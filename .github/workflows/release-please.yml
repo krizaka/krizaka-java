@@ -1,10 +1,12 @@
 # Keeps a release pull request open from the Conventional Commits merged on main (pom.xml versions,
 # CHANGELOG.md). Merging it tags v<version> and creates the GitHub Release.
 #
-# A tag pushed with GITHUB_TOKEN starts no workflow, so the release job dispatches ci.yml on the new
-# tag itself: the organisation pipeline (krizaka/.github maven.yml) then verifies, signs and uploads
-# to the Central Portal, where the deployment waits for a human to press Publish (autoPublish=false
-# in krizaka-parent).
+# The same run then publishes the release to our own Maven repository (krizaka-internal#3345, ADR JAVA-003): the organisation
+# pipeline (krizaka/.github maven.yml) verifies the tag, signs it and uploads it. It runs on main, not on the tag, because the
+# environment `release`, which holds the publish key, admits main only.
+#
+# A publication that stopped with a file up cannot run again: its version is used up. Merge the next patch release; it carries
+# everything. When nothing was uploaded, « Re-run failed jobs » is enough. The error says which of the two it is.
 name: Release PR
 
 on:
@@ -19,14 +21,13 @@ jobs:
     permissions:
       contents: write # release-please pushes the release commit and tag
       pull-requests: write # release-please opens and updates the release pull request
-      actions: write # release-please dispatches the follow-up workflows
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      # Fail BEFORE the tag: a pin of the org maven.yml older than be08be83 cannot write to GitHub Packages (403 after the tag, a dead tag).
+      # Fail BEFORE the tag: a pin of the org maven.yml that is too old would fail after it, and leave a tag nothing published.
       - uses: krizaka/.github/actions/maven-pin-guard@734d86b5a26a7e8f800596ac0f978eb0d43d58e2 # main
 
       # A pull request made with GITHUB_TOKEN starts no workflow, so the release PR would never get its required checks.
@@ -47,26 +48,31 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      - name: Release the tag (registry input of ci.yml, none today - krizaka-internal#3345)
-        if: steps.release.outputs.release_created == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag_name }}
-        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
-
-  # The tag's own run publishes the whole reactor (the split repositories and their packages are deleted, krizaka-internal#2656);
-  # this job checks that every module of the release reached the registry, when ci.yml asks for one (`registry: none`: nothing to reach).
-  follow-ups:
+  publish:
+    name: Publish
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     permissions:
       contents: read
-      actions: read
+    uses: krizaka/.github/.github/workflows/maven.yml@MAVEN_PIN # main
+    with:
+      registry: artifact-repository
+      release-tag: ${{ needs.release-please.outputs.tag_name }}
+      threads: "2"
+    # By name: the publish key lives in the environment `release`, whose value wins over the empty one passed here.
+    secrets:
+      MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+      MAVEN_PUBLISH_KEY_ID: ${{ secrets.MAVEN_PUBLISH_KEY_ID }}
+      MAVEN_PUBLISH_SECRET: ${{ secrets.MAVEN_PUBLISH_SECRET }}
+
+  published:
+    name: Every module of the release is in the repository
+    needs: [release-please, publish]
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ needs.release-please.outputs.tag_name }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,18 +82,6 @@ jobs:
         with:
           package-manager-cache: false
           node-version: 22
-      - name: Wait for the tag's own deploy (ci.yml, dispatched by the release job)
-        run: |
-          id=""
-          for _ in $(seq 1 30); do
-            id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$TAG" --event workflow_dispatch --json databaseId --jq '.[0].databaseId // empty')
-            [ -n "$id" ] && break
-            sleep 10
-          done
-          [ -n "$id" ] || { echo "::error::the deploy run of $TAG never started"; exit 1; }
-          gh run watch "$id" --repo "$GITHUB_REPOSITORY" --exit-status --interval 30
-      # The whole reactor, billing included (v0.8.0 left krizaka-billing-* unpublished behind the service kit's 422).
-      # With `registry: none` (krizaka-internal#3345) the script says « not published: no registry » and is green: Central not being
-      # reached is the decision, not a failure. With `registry: central` the deployment waits for Publish (autoPublish=false).
-      - name: Every module of the release is on its registry (none today)
-        run: node scripts/check-published.mjs "$TAG"
+      - run: node scripts/check-published.mjs "$TAG"
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}

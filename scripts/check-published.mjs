@@ -1,19 +1,20 @@
 #!/usr/bin/env node
-// Guard (ADR-021): a release is « released » only when every module is on Maven Central (the one registry since 2026-11-06).
+// Guard (ADR-021): a release is « released » only when every module is in our Maven repository (krizaka-internal#3345).
 //
-// release-please tags the release as soon as its pull request merges; the deploy is a separate workflow that can fail
-// (2026-11-01: v0.6.0, HTTP 422 on the service-kit packages, still linked to the service kit's former repository). This script reads
-// the reactor (root pom.xml, <module> recursively), drops the modules that do not ship (maven.deploy.skip=true) and asks the
-// registry for each artifact's versions. Any module missing the version: exit 1 and the list.
+// release-please tags the release as soon as its pull request merges; the publication runs after it and can stop (a version
+// whose upload stopped halfway is never announced: the next patch version replaces it). This script reads the reactor (root
+// pom.xml, <module> recursively), drops the modules that do not ship (maven.deploy.skip=true) and asks the repository, without
+// a key, for each artifact's versions. Any module missing the version: exit 1 and the list.
 //
-//   node scripts/check-published.mjs <vX.Y.Z> [--group com.krizaka]
-//   node scripts/check-published.mjs --registry     prints the registry ci.yml asks for (none | central)
-// With `registry: none` (krizaka-internal#3345, #3554) nothing is deployed anywhere: the script reports « not published: no
-// registry » and exits 0; it is never red only because a registry was not reached.
-// Central's deployments wait for Publish (autoPublish=false): until it is pressed, the release is not released.
+//   node scripts/check-published.mjs <vX.Y.Z>
+//
+// The repository's address is the one this build reads (.mvn/settings.xml). No published POM carries it.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const GROUP_FOLDER = "com/krizaka";
+const TIMEOUT_MS = 30_000;
 
 const tag = (re, xml) => re.exec(xml)?.[1]?.trim();
 
@@ -49,23 +50,13 @@ export function publishable(root, read = (p) => readFileSync(p, "utf8"), exists 
   return out;
 }
 
-/** The registry ci.yml asks the org pipeline for: `none` (the default, krizaka-internal#3554) or `central`. */
-export function registryOf(ciText) {
-  const line = ciText.split("\n").map((l) => l.trim()).find((l) => l.startsWith("registry:"));
-  const value = line?.slice("registry:".length).split("#")[0].replaceAll(/["']/g, "").trim();
-  return value || "none";
-}
-
-/** What a release without a registry reports: not red, not published. */
-export const noRegistryMessage = (tag) => `${tag}: not published: no registry (krizaka-internal#3345)`;
-
 /** The artifacts whose versions do not include `version`: [{ artifactId, why }]. */
 export async function missing(artifacts, version, versionsOf) {
   const gaps = [];
   for (const { artifactId } of artifacts) {
     const versions = await versionsOf(artifactId);
-    if (versions === null) gaps.push({ artifactId, why: "package not found" });
-    else if (!versions.includes(version)) gaps.push({ artifactId, why: `versions: ${versions.slice(0, 3).join(", ") || "none"}` });
+    if (versions === null) gaps.push({ artifactId, why: "never published" });
+    else if (!versions.includes(version)) gaps.push({ artifactId, why: `versions: ${versions.slice(-3).join(", ") || "none"}` });
   }
   return gaps;
 }
@@ -75,30 +66,39 @@ export function versionsFromMetadata(xml) {
   return [...xml.matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1].trim());
 }
 
-/** Maven Central, the one registry of com.krizaka since 2026-11-06 (GitHub Packages is abandoned for Maven). */
-function central(group, base = "https://repo1.maven.org/maven2") {
+/** The address of our repository, from the Maven settings of this build. */
+export function repositoryUrl(settings) {
+  const url = tag(/<id>krizaka-artifacts<\/id>\s*<url>([^<]+)<\/url>/, withoutComments(settings));
+  if (!url) throw new Error(".mvn/settings.xml declares no repository krizaka-artifacts");
+  return url;
+}
+
+/** Reads an artifact's versions in the repository at `url`; null when it has none (the store answers 403 for a missing file). */
+export function versionsIn(url, get = fetch) {
   return async (artifactId) => {
-    const res = await fetch(`${base}/${group.replaceAll(".", "/")}/${artifactId}/maven-metadata.xml`);
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`${artifactId}: HTTP ${res.status}`);
-    return versionsFromMetadata(await res.text());
+    const answer = await get(`${url}${GROUP_FOLDER}/${artifactId}/maven-metadata.xml`, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (answer.status === 403 || answer.status === 404) return null;
+    if (!answer.ok) throw new Error(`${artifactId}: HTTP ${answer.status}`);
+    return versionsFromMetadata(await answer.text());
   };
 }
 
+/** The lines to print and the exit code for the release `version`. */
+export async function report(artifacts, version, versionsOf) {
+  const gaps = await missing(artifacts, version, versionsOf);
+  if (gaps.length === 0) return { code: 0, lines: [`v${version}: ${artifacts.length} modules are in our Maven repository`] };
+  const lines = gaps.map(({ artifactId, why }) => `  - ${artifactId} (${why})`);
+  return { code: 1, lines: [`v${version} is NOT published: ${gaps.length} of ${artifacts.length} modules missing`, ...lines] };
+}
+
 async function main(argv) {
-  const flag = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
   const version = argv.find((a) => /^v?\d+\.\d+\.\d+$/.test(a))?.replace(/^v/, "");
-  if (!version && !argv.includes("--registry")) { console.error("usage: check-published.mjs <vX.Y.Z> [--group com.krizaka] | --registry"); return 2; }
+  if (!version) { console.error("usage: check-published.mjs <vX.Y.Z>"); return 2; }
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const registry = registryOf(readFileSync(join(root, ".github/workflows/ci.yml"), "utf8"));
-  if (argv.includes("--registry")) { console.log(registry); return 0; }
-  if (registry === "none") { console.log(noRegistryMessage(`v${version}`)); return 0; }
-  const artifacts = publishable(root);
-  const gaps = await missing(artifacts, version, central(flag("group", "com.krizaka")));
-  if (gaps.length === 0) { console.log(`v${version}: ${artifacts.length} modules are on Maven Central`); return 0; }
-  console.error(`v${version} is NOT fully published: ${gaps.length} of ${artifacts.length} modules missing`);
-  for (const g of gaps) console.error(`  - ${g.artifactId} (${g.why})`);
-  return 1;
+  const url = repositoryUrl(readFileSync(join(root, ".mvn/settings.xml"), "utf8"));
+  const { code, lines } = await report(publishable(root), version, versionsIn(url));
+  (code === 0 ? console.log : console.error)(lines.join("\n"));
+  return code;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(await main(process.argv.slice(2)));

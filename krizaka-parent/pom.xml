@@ -4,11 +4,11 @@
 
     <!-- The parent of every Krizaka JVM artifact.
 
-         It carries what Maven Central requires of a published POM (name, description, url,
+         It carries what a published POM needs (name, description, url,
          licence, developers, scm) and the build conventions every Krizaka repository shares:
          Java 21, google-java-format checked at `validate`, unit and integration tests, coverage,
-         and an enforced toolchain. The `release` profile adds the sources and javadoc jars, the
-         signature and the upload to the Central Portal.
+         and an enforced toolchain. The `release` profile adds the sources and javadoc jars and the
+         signature.
 
          Deliberately NO <dependencyManagement>: krizaka-bom inherits this POM, and a BOM carries
          its parent's managed dependencies into every project that imports it. A consumer importing
@@ -20,7 +20,7 @@
     <packaging>pom</packaging>
 
     <name>Krizaka Parent</name>
-    <description>Parent POM of every Krizaka JVM artifact: Maven Central metadata, Java 21 build conventions (formatting, tests, coverage, enforcer) and the signed release to Maven Central.</description>
+    <description>Parent POM of every Krizaka JVM artifact: complete metadata, Java 21 build conventions (formatting, tests, coverage, enforcer) and the signed release.</description>
     <url>https://github.com/krizaka/krizaka-java</url>
     <inceptionYear>2026</inceptionYear>
 
@@ -115,7 +115,7 @@
         <central.waitUntil>validated</central.waitUntil>
 
         <!-- Binary compatibility (japicmp, release profile): every jar is compared with its latest
-             release on Maven Central, and a binary-incompatible change fails the build. A deliberate
+             published release, and a binary-incompatible change fails the build. A deliberate
              break — a major version, or a minor before 1.0 (release-please bump-minor-pre-major) —
              sets japicmp.breakBuildOnBinaryIncompatibleModifications=false in that repository for
              that release; japicmp.skip turns the comparison off entirely. -->
@@ -465,16 +465,16 @@
     </build>
 
     <profiles>
-        <!-- `./mvnw -Prelease deploy` — what Maven Central requires of every artifact.
+        <!-- `./mvnw -Prelease deploy` — what a published artifact needs.
 
              - sources and javadoc jars (the javadoc build also proves the documentation compiles);
              - a detached OpenPGP signature on every file, made by the Bouncy Castle signer: no
                gpg binary is needed, the key comes from MAVEN_GPG_KEY (ASCII-armoured private key)
                and MAVEN_GPG_PASSPHRASE;
              The registry is configuration (ADR-019, krizaka/.github): `release` alone is registry-neutral and
-             deploys wherever -DaltDeploymentRepository points. com.krizaka is published to Maven Central only
-             (founder, 2026-11-06): add `-Pregistry-central` to upload to the Central Portal
-             (server id `central`, a Portal user token in settings.xml or MAVEN_CENTRAL_USERNAME / _PASSWORD).
+             deploys wherever -DaltDeploymentRepository points. A release goes to our own Maven repository
+             (ADR JAVA-003): the pipeline deploys into a folder, then uploads it. Maven Central is set aside;
+             `-Pregistry-central`, its upload, is used by nothing today.
 
              `-Dgpg.skip` runs the whole profile without a key: CI does that on every pull request,
              so a javadoc error is found the day it is written, not on release day. -->
@@ -532,7 +532,7 @@
                         </executions>
                     </plugin>
                     <!-- SemVer is checked, not promised: the jar is compared with the latest release
-                         of the same artifact on Maven Central (releasedVersion.version, resolved by
+                         of the same artifact in our Maven repository (releasedVersion.version, resolved by
                          build-helper; none yet — a new artifact — passes). -->
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>

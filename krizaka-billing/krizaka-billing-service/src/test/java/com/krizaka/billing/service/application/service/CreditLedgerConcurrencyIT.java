@@ -124,6 +124,11 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
     return id;
   }
 
+  private static SettleCreditCommand settlementOf(UUID hold) {
+    return new SettleCreditCommand(
+        hold.toString(), BillableUnit.KILOTOKEN, BigDecimal.ONE, "key-" + UUID.randomUUID());
+  }
+
   private static long held(String actor) {
     return jdbc.queryForObject(
         "SELECT held FROM credit_wallet WHERE actor_id = ?", Long.class, actor);
@@ -172,9 +177,7 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
       String actor = wallet(1_000, 100);
       UUID h1 = hold(actor, 50, true);
       hold(actor, 50, false);
-      SettleCreditCommand settle =
-          new SettleCreditCommand(
-              h1.toString(), BillableUnit.KILOTOKEN, BigDecimal.ONE, "key-" + UUID.randomUUID());
+      SettleCreditCommand settle = settlementOf(h1);
       race(
           List.of(
               v -> ledger.settle(settle),
@@ -190,6 +193,92 @@ class CreditLedgerConcurrencyIT extends AbstractContainerIntegrationTest {
               "SELECT count(*) FROM credit_ledger_entry WHERE actor_id = ?", Integer.class, actor);
       // A released / expired hold is never billed; a settled one is billed once.
       assertThat(debits).isEqualTo("SETTLED".equals(status) ? 1 : 0);
+    }
+  }
+
+  private static String purchasedWallet(long purchased, long held) {
+    String actor = "actor-" + UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO credit_wallet (actor_id, balance_purchased, held) VALUES (?, ?, ?)",
+        actor,
+        purchased,
+        held);
+    return actor;
+  }
+
+  private static long purchased(String actor) {
+    return jdbc.queryForObject(
+        "SELECT balance_purchased FROM credit_wallet WHERE actor_id = ?", Long.class, actor);
+  }
+
+  private static void purchase(String actor, long credits) {
+    ledger.purchase(actor, credits, "PACK", "ref", "purchase-" + UUID.randomUUID(), "pack");
+  }
+
+  /** The PURCHASED-bucket lines as {amount, balance_after} pairs. */
+  private static List<long[]> purchasedLines(String actor) {
+    return jdbc.query(
+        "SELECT amount, balance_after FROM credit_ledger_entry"
+            + " WHERE actor_id = ? AND bucket = 'PURCHASED'",
+        (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)},
+        actor);
+  }
+
+  /** True when the lines, applied in this exact order from {@code start}, give their balances. */
+  private static boolean replays(long start, List<long[]> ordered) {
+    long running = start;
+    for (long[] line : ordered) {
+      running += line[0];
+      if (line[1] != running) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** True when at least one serial order of the lines explains every balance_after. */
+  private static boolean someOrderReplays(long start, List<long[]> lines) {
+    if (lines.size() <= 1) {
+      return replays(start, lines);
+    }
+    for (int i = 0; i < lines.size(); i++) {
+      List<long[]> rest = new ArrayList<>(lines);
+      long[] first = rest.remove(i);
+      if (first[1] == start + first[0] && someOrderReplays(first[1], rest)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @Test
+  void concurrentPurchasesWriteConsecutiveBalances() throws Exception {
+    for (int round = 0; round < 50; round++) {
+      // The wallet exists already: creating it would put the two purchases one after the other.
+      String actor = purchasedWallet(1_000, 0);
+      race(List.of(v -> purchase(actor, 100), v -> purchase(actor, 100)));
+
+      List<Long> balances = new ArrayList<>();
+      purchasedLines(actor).forEach(line -> balances.add(line[1]));
+      balances.sort(Long::compare);
+      assertThat(balances).as("balance_after, round %d", round).containsExactly(1_100L, 1_200L);
+      assertThat(purchased(actor)).as("wallet, round %d", round).isEqualTo(1_200);
+    }
+  }
+
+  @Test
+  void purchaseRacingSettleKeepsLedgerConsistent() throws Exception {
+    for (int round = 0; round < 50; round++) {
+      String actor = purchasedWallet(1_000, 50);
+      UUID h1 = hold(actor, 50, false);
+      SettleCreditCommand settle = settlementOf(h1);
+      race(List.of(v -> ledger.settle(settle), v -> purchase(actor, 100)));
+
+      List<long[]> lines = purchasedLines(actor);
+      assertThat(lines).as("lines, round %d", round).hasSize(2);
+      assertThat(someOrderReplays(1_000, lines)).as("replay, round %d", round).isTrue();
+      long net = lines.stream().mapToLong(line -> line[0]).sum();
+      assertThat(purchased(actor)).as("wallet, round %d", round).isEqualTo(1_000 + net);
     }
   }
 }

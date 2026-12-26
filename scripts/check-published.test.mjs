@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { missing, publishable, report, repositoryUrl, versionsFromMetadata, versionsIn } from "./check-published.mjs";
@@ -75,11 +75,25 @@ test("this build declares our repository in one place, .mvn/settings.xml: releas
   assert.throws(() => repositoryUrl("<settings/>"), /declares no repository krizaka-artifacts/);
 });
 
-test("this build reads com.krizaka from our repository only, and everything else from Maven Central", () => {
+test("our repository is asked for com.krizaka and nothing else, in the syntax Maven 3.9 reads too (GitHub's dependency submission runs it)", () => {
   assert.match(file(".mvn/maven.config"), /^-Daether\.remoteRepositoryFilter\.groupId=true$/m);
   assert.match(file(".mvn/maven.config"), /^-Daether\.remoteRepositoryFilter\.groupId\.basedir=\$\{session\.rootDirectory\}\/\.mvn\/filters$/m);
+  // Maven 3.9 knows no « everything but »: a filter on Central there refuses every plugin (krizaka-internal#8323).
+  assert.deepEqual(readdirSync(new URL("../.mvn/filters", import.meta.url)), ["groupId-krizaka-artifacts.txt"]);
   assert.equal(file(".mvn/filters/groupId-krizaka-artifacts.txt"), "com.krizaka\n");
-  assert.equal(file(".mvn/filters/groupId-central.txt"), "*\n!com.krizaka\n");
+});
+
+/** The jars no release carries yet: nothing to compare them with. Named here with their first release, taken out at the next one. */
+const NEVER_RELEASED = [];
+
+test("the binary-compatibility check fails when it finds no release to compare with, except for a new module named here", () => {
+  const parent = file("krizaka-parent/pom.xml");
+  assert.match(parent, /<japicmp\.skip>\$\{maven\.deploy\.skip\}<\/japicmp\.skip>/, "only a jar that is never deployed is not compared");
+  assert.match(parent, /<japicmp\.neverReleased>false<\/japicmp\.neverReleased>/);
+  assert.match(parent, /<ignoreMissingOldVersion>\$\{japicmp\.neverReleased\}<\/ignoreMissingOldVersion>/);
+  const root = new URL("..", import.meta.url).pathname;
+  const exempt = publishable(root).filter(({ dir }) => /<japicmp\.(neverReleased|skip)>true</.test(readFileSync(join(dir, "pom.xml"), "utf8")));
+  assert.deepEqual(exempt.map(({ artifactId }) => artifactId), NEVER_RELEASED);
 });
 
 test("the workflow opens no issue (public repo: internal issues live in krizaka-internal)", () => {

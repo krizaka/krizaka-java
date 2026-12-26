@@ -118,8 +118,13 @@
              published release, and a binary-incompatible change fails the build. A deliberate
              break — a major version, or a minor before 1.0 (release-please bump-minor-pre-major) —
              sets japicmp.breakBuildOnBinaryIncompatibleModifications=false in that repository for
-             that release; japicmp.skip turns the comparison off entirely. -->
-        <japicmp.skip>false</japicmp.skip>
+             that release; japicmp.skip turns the comparison off entirely. No published release found
+             (a new artifact, but also a repository that does not answer) fails the build too: only a
+             new jar says so, with japicmp.neverReleased=true in its own POM until its first release. -->
+        <maven.deploy.skip>false</maven.deploy.skip>
+        <!-- A jar that is never deployed (a service, an example) has no release to compare with. -->
+        <japicmp.skip>${maven.deploy.skip}</japicmp.skip>
+        <japicmp.neverReleased>false</japicmp.neverReleased>
         <japicmp.breakBuildOnBinaryIncompatibleModifications>true</japicmp.breakBuildOnBinaryIncompatibleModifications>
 
         <!-- The surefire/failsafe argLine is completed by JaCoCo's prepare-agent; this default
@@ -538,8 +543,8 @@
                         </executions>
                     </plugin>
                     <!-- SemVer is checked, not promised: the jar is compared with the latest release
-                         of the same artifact in our Maven repository (releasedVersion.version, resolved by
-                         build-helper; none yet — a new artifact — passes). -->
+                         of the same artifact in the repositories of the build (releasedVersion.version, resolved
+                         by build-helper; none found fails, unless the artifact is new). -->
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>build-helper-maven-plugin</artifactId>
@@ -551,8 +556,8 @@
                                 </goals>
                             </execution>
                             <!-- An artifact never released leaves releasedVersion.version unset:
-                                 compare with 0.0.0, which does not exist, and ignoreMissingOldVersion
-                                 lets the first release through. -->
+                                 compare with 0.0.0, which does not exist: the check fails, and
+                                 japicmp.neverReleased lets a first release through. -->
                             <execution>
                                 <id>japicmp-old-version-or-none</id>
                                 <goals>
@@ -605,7 +610,7 @@
                             <parameter>
                                 <breakBuildOnBinaryIncompatibleModifications>${japicmp.breakBuildOnBinaryIncompatibleModifications}</breakBuildOnBinaryIncompatibleModifications>
                                 <onlyBinaryIncompatible>true</onlyBinaryIncompatible>
-                                <ignoreMissingOldVersion>true</ignoreMissingOldVersion>
+                                <ignoreMissingOldVersion>${japicmp.neverReleased}</ignoreMissingOldVersion>
                                 <skipPomModules>true</skipPomModules>
                                 <skipXmlReport>true</skipXmlReport>
                                 <skipHtmlReport>true</skipHtmlReport>

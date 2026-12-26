@@ -110,10 +110,10 @@ that one place, and every old release still resolves.
 A build that inherits `krizaka-parent` needs the same block as a `<pluginRepository>` in `<pluginRepositories>`: its PMD,
 SpotBugs and OpenRewrite plugins read their rules from two `com.krizaka` artifacts.
 
-**Read `com.krizaka` from there only.** Maven asks every repository it knows for every artifact. Two filter files stop that: our
-repository serves `com.krizaka` and nothing else, and Maven Central can never answer for `com.krizaka`. This repository does it:
-copy [`.mvn/filters/`](.mvn/filters) and the two `aether.remoteRepositoryFilter` lines of [`.mvn/maven.config`](.mvn/maven.config).
-Its address is in [`.mvn/settings.xml`](.mvn/settings.xml).
+**Ask it for `com.krizaka` only.** Maven asks every repository it knows for every artifact. A filter file stops that: our repository
+is asked first, for `com.krizaka` and nothing else. A `com.krizaka` version it does not have is then taken from Maven Central, where
+the namespace is ours. This repository does it: copy [`.mvn/filters/`](.mvn/filters) and the two `aether.remoteRepositoryFilter`
+lines of [`.mvn/maven.config`](.mvn/maven.config). Its address is in [`.mvn/settings.xml`](.mvn/settings.xml).
 
 **Versions.** The repository starts with the first release made after 0.19.8. Versions 0.14 to 0.19.8 were published nowhere,
 and 0.3 to 0.11 went to GitHub Packages only; none is published again.
@@ -137,7 +137,9 @@ One repository, one version: every module carries the version of the release, an
   nothing was uploaded, run the failed jobs again.
 - **Binary compatibility** — the `release` profile compares every jar with its latest release (japicmp)
   and fails on a binary-incompatible change. A deliberate break (a major, or a minor before 1.0) sets
-  `japicmp.breakBuildOnBinaryIncompatibleModifications=false` in that repository for that release.
+  `japicmp.breakBuildOnBinaryIncompatibleModifications=false` in that repository for that release. No release found to compare with
+  fails too. A new jar says so until its first release: `japicmp.neverReleased=true` in its POM, and its name in the test
+  `scripts/check-published.test.mjs`. A jar that is never deployed (`maven.deploy.skip`) is not compared.
 - **Signature** — the Bouncy Castle signer of `maven-gpg-plugin` reads `MAVEN_GPG_KEY` (ASCII-armoured private key) and
   `MAVEN_GPG_PASSPHRASE`; no `gpg` binary is needed. The public key is
   [here](https://github.com/krizaka/.github/blob/main/actions/artifact-repository/release-signing-key.asc).

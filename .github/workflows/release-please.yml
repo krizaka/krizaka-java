@@ -31,7 +31,7 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       # Fail BEFORE the tag: a pin of the org maven.yml that is too old would fail after it, and leave a tag nothing published.
-      - uses: krizaka/.github/actions/maven-pin-guard@734d86b5a26a7e8f800596ac0f978eb0d43d58e2 # main
+      - uses: krizaka/.github/actions/maven-pin-guard@4b949ddf19ec74552ad86c4d583e1ee8fc36589c # main
 
       # A pull request made with GITHUB_TOKEN starts no workflow, so the release PR would never get its required checks.
       # A GitHub App installation token does (org variable RELEASE_APP_ID, org secret RELEASE_APP_PRIVATE_KEY).
@@ -57,7 +57,7 @@ jobs:
     if: needs.release-please.outputs.release_created == 'true'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/maven.yml@2a43f7d7b2777579433b4fed99dce85cafcadd63 # main
+    uses: krizaka/.github/.github/workflows/maven.yml@4b949ddf19ec74552ad86c4d583e1ee8fc36589c # main
     with:
       registry: artifact-repository
       release-tag: ${{ needs.release-please.outputs.tag_name }}

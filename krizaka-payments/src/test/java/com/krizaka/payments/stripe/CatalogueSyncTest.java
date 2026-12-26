@@ -7,6 +7,8 @@ import com.krizaka.payments.PaymentsException;
 import com.krizaka.payments.Price;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CatalogueSyncTest {
 
@@ -85,6 +87,47 @@ class CatalogueSyncTest {
               PaymentsException.class, e -> assertThat(e.status()).isEqualTo(403));
       assertThat(fake.calls()).isEmpty();
       new CatalogueSync("sk_live_x", fake.base(), "sovkora", true).sync(List.of());
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"sk_test_fake", "rk_test_fake"})
+  void aTestKeyRunsWithoutTheOwnersFlag(String key) throws Exception {
+    try (var fake = new FakeStripe(c -> existing(c, ""))) {
+      var out = new CatalogueSync(key, fake.base(), "sovkora", false).sync(List.of(PLAN));
+      assertThat(out.getFirst().status()).isEqualTo(CatalogueSync.Status.CREATED);
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "sk_live_fake",
+        "rk_live_fake",
+        "pk_test_fake",
+        "sk_org_fake",
+        "SK_TEST_fake",
+        " sk_test_fake",
+        "fake_sk_test_",
+        "sk_test",
+        ""
+      })
+  void anyOtherKeyIsRefusedWithoutTheOwnersFlagAndNothingIsCalled(String key) throws Exception {
+    try (var fake = new FakeStripe(c -> existing(c, ""))) {
+      var sync = new CatalogueSync(key, fake.base(), "sovkora", false);
+      List<CataloguePlan> plans = List.of(PLAN);
+      assertThatThrownBy(() -> sync.sync(plans))
+          .isInstanceOfSatisfying(
+              PaymentsException.class, e -> assertThat(e.status()).isEqualTo(403));
+      assertThat(fake.calls()).isEmpty();
+    }
+  }
+
+  @Test
+  void aRestrictedLiveKeyRunsWhenTheOwnerSaysSo() throws Exception {
+    try (var fake = new FakeStripe(c -> existing(c, ""))) {
+      var out = new CatalogueSync("rk_live_fake", fake.base(), "sovkora", true).sync(List.of(PLAN));
+      assertThat(out.getFirst().status()).isEqualTo(CatalogueSync.Status.CREATED);
     }
   }
 }

@@ -54,7 +54,7 @@ jobs:
     if: needs.release-please.outputs.release_created == 'true'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/maven.yml@0cf6c98897f6ddcfdc3d635a14e06acdc5ec4cd2 # main
+    uses: krizaka/.github/.github/workflows/maven.yml@2a43f7d7b2777579433b4fed99dce85cafcadd63 # main
     with:
       registry: artifact-repository
       release-tag: ${{ needs.release-please.outputs.tag_name }}

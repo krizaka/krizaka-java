@@ -10,8 +10,8 @@
 
 **One build for every Krizaka JVM artifact.**
 
-The parent POM, the BOM and the test kit behind every `com.krizaka` artifact: complete Central metadata, Java 21
-conventions checked on every build, and a signed release in one command (published nowhere public for now, see below).
+The parent POM, the BOM and the test kit behind every `com.krizaka` artifact: complete metadata, Java 21 conventions checked
+on every build, and signed releases in [our own Maven repository](#where-the-blocks-are-published).
 
 [![CI](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml/badge.svg)](https://github.com/krizaka/krizaka-java/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/krizaka/krizaka-java/badge)](https://scorecard.dev/viewer/?uri=github.com/krizaka/krizaka-java)
@@ -32,11 +32,14 @@ conventions checked on every build, and a signed release in one command (publish
 
 | Artifact | Packaging | Role |
 |:---|:---|:---|
-| `com.krizaka:krizaka-parent` | pom | Maven Central metadata (licence, developers, SCM, issues), Java 21, google-java-format checked at `validate`, unit tests (Surefire) and integration tests (Failsafe, `*IT`), JaCoCo, an enforced toolchain (Maven ≥ 3.9, Java ≥ 21, every plugin pinned), and the `release` profile. |
+| `com.krizaka:krizaka-parent` | pom | Complete metadata (licence, developers, SCM, issues), Java 21, google-java-format checked at `validate`, unit tests (Surefire) and integration tests (Failsafe, `*IT`), JaCoCo, an enforced toolchain (Maven ≥ 3.9, Java ≥ 21, every plugin pinned), and the `release` profile. |
 | `com.krizaka:krizaka-bom` | pom | Every `com.krizaka` artifact, at the release of each repository this BOM was tested with: the compatible set. Import it once; it never changes a third-party version. |
 | `com.krizaka:krizaka-test-support` | jar (test scope) | The governance kit of the Krizaka repositories: `CodeRules` (hexagonal layering, one class per file, constructor injection, private state, mappers, domain purity), `ReuseRules` (no local copy of a krizaka-java type, no bypass of a facade: the public types are generated into `META-INF/krizaka/public-types.txt`, the facades declared in each module's `META-INF/krizaka/facades.properties`), `SourceRules` (no `Environment` injection, virtual threads), `ConfigBindingRules` (beans and configuration types Spring can build), `InitDb` (locates `infra/initdb`), `AbstractContainerIntegrationTest` (one shared PostgreSQL + RabbitMQ per run, wired into Spring), `ServiceRoles` (Testcontainers) and `EventContractTest` (an event serialised by its producer, or read by a consumer's copy, checked against the JSON Schema its `-api` publishes at `events/<routing-key>.v<n>.json`, draft 2020-12). Every rule fails on an empty population — a rule that judges nothing passes nothing. |
 
 ## Use the BOM
+
+First declare [our Maven repository](#where-the-blocks-are-published) in your POM. Then import the BOM, at the version of a
+[release](https://github.com/krizaka/krizaka-java/releases) (`VERSION` below):
 
 ```xml
 <dependencyManagement>
@@ -44,7 +47,7 @@ conventions checked on every build, and a signed release in one command (publish
         <dependency>
             <groupId>com.krizaka</groupId>
             <artifactId>krizaka-bom</artifactId>
-            <version>0.2.0</version>
+            <version>VERSION</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -59,11 +62,6 @@ conventions checked on every build, and a signed release in one command (publish
 </dependencies>
 ```
 
-> **BOM 0.2.0 and the domain blocks.** `krizaka-bom:0.2.0` manages `krizaka-users-*`, `krizaka-notifications-api` and
-> `krizaka-billing-*` at 0.2.0, which is not on Maven Central yet (November). Until BOM 0.3.0, declare them with
-> `<version>0.1.0</version>`, their published release
-> ([#11](https://github.com/krizaka/krizaka-java/issues/11)).
-
 The BOM deliberately carries **only** Krizaka artifacts. The parent therefore has no `<dependencyManagement>` of its own:
 a BOM imports its parent's managed versions, and importing `krizaka-bom` must never pin a Spring version you did not
 choose. The artifacts are built and tested against Spring Boot `4.0.x` (property `spring-boot.version`).
@@ -74,67 +72,78 @@ choose. The artifacts are built and tested against Spring Boot `4.0.x` (property
 <parent>
     <groupId>com.krizaka</groupId>
     <artifactId>krizaka-parent</artifactId>
-    <version>0.2.0</version>
+    <version>VERSION</version>
     <relativePath/>
 </parent>
 ```
+
+Maven reads the parent before anything else, so your build must declare
+[our Maven repository](#where-the-blocks-are-published) itself; `krizaka-parent` cannot do it for you.
 
 | Command | What runs |
 |:---|:---|
 | `./mvnw verify` | formatting check, compile with `-Xlint:all`, unit and integration tests, coverage report |
 | `./mvnw spotless:apply` | formats the sources (google-java-format) |
-| `./mvnw verify -Prelease -Dgpg.skip` | everything Central requires except the signature: sources and javadoc jars (javadoc is linted), and the binary compatibility of every jar with its latest release (japicmp) |
-| `./mvnw deploy -Prelease,registry-central` | signs every file and uploads the deployment to the Central Portal |
+| `./mvnw verify -Prelease -Dgpg.skip` | everything a release needs except the signature: sources and javadoc jars (javadoc is linted), and the binary compatibility of every jar with its latest release (japicmp) |
 
-## Where the blocks are published — nowhere public today
+## Where the blocks are published
 
-**A release is published nowhere until the Spaces repository exists** (founder, 2026-11-14; krizaka-internal#3345): our builds
-stop depending on Maven Central. A `v*` tag (release-please) builds and verifies the whole reactor from CI and deploys
-nothing: `ci.yml` passes `registry: none` to the organisation's `maven.yml` and passes no `MAVEN_CENTRAL_*` or `MAVEN_GPG_*`
-secret (`scripts/ci-deploy-inputs.test.mjs` fails otherwise). The scheduled published check and the release job then report
-« not published: no registry (krizaka-internal#3345) » and stay green. Maven Central only comes back by passing
-`registry: central` explicitly, for the monthly public release (krizaka-internal#3343); the Central steps below apply then.
+Every release is in our own Maven repository, public and signed; no account and no key to read it. Nothing goes to Maven
+Central: the versions it still lists (`krizaka-bom` 0.13.0 at the latest) are old ones.
 
-Versions 0.3 to 0.11 were published to GitHub Packages only (ADR-019, now abandoned for Maven) and are never republished. A consumer pins a version that exists on a registry it can read.
+Declare the repository once, in your root POM or in your Maven settings:
+
+```xml
+<repositories>
+    <repository>
+        <id>krizaka-artifacts</id>
+        <url>https://krizaka-prod-builds.tor1.digitaloceanspaces.com/maven/</url>
+        <releases><checksumPolicy>fail</checksumPolicy></releases>
+        <snapshots><enabled>false</enabled></snapshots>
+    </repository>
+</repositories>
+```
+
+No published POM carries this address, `krizaka-parent` included: a POM is for good, an address may move. If it moves, you change
+that one place, and every old release still resolves.
+
+A build that inherits `krizaka-parent` needs the same block as a `<pluginRepository>` in `<pluginRepositories>`: its PMD,
+SpotBugs and OpenRewrite plugins read their rules from two `com.krizaka` artifacts.
+
+**Ask it for `com.krizaka` only.** Maven asks every repository it knows for every artifact. A filter file stops that: our repository
+is asked first, for `com.krizaka` and nothing else. A `com.krizaka` version it does not have is then taken from Maven Central, where
+the namespace is ours. This repository does it: copy [`.mvn/filters/`](.mvn/filters) and the two `aether.remoteRepositoryFilter`
+lines of [`.mvn/maven.config`](.mvn/maven.config). Its address is in [`.mvn/settings.xml`](.mvn/settings.xml).
+
+**Versions.** The repository starts with the first release made after 0.19.8. Versions 0.14 to 0.19.8 were published nowhere,
+and 0.3 to 0.11 went to GitHub Packages only; none is published again.
 
 **Guard** — `scripts/check-bom-released.mjs` (CI job `bom-released`) fails when `krizaka-bom` manages a building block
 version that has no `v<version>` tag in its repository; `krizaka-users`, `krizaka-notifications` and `krizaka-billing`
 are listed there until their first release (the list only shrinks).
 
-## Releasing (Central steps apply when `registry` includes `central`)
+## Releasing
 
-Each Krizaka JVM repository has its own [SemVer](https://semver.org/) version; **`krizaka-bom` carries the compatible
-set** — one property per repository (`krizaka-service-kit.version`, …) names the release it was tested with.
+One repository, one version: every module carries the version of the release, and **`krizaka-bom` carries the compatible set**.
 
 - **Conventional Commits** — pull request titles are checked by `commitlint` (the squash merge keeps the title).
-- **release-please** keeps a release pull request open on `main` (`pom.xml` versions, CHANGELOG). Merging it tags
-  `v<version>`, creates the GitHub Release and dispatches CI on the tag (a tag pushed by `GITHUB_TOKEN` starts no
-  workflow by itself), which runs the organisation pipeline
-  [`krizaka/.github/.github/workflows/maven.yml`](https://github.com/krizaka/.github/blob/main/.github/workflows/maven.yml):
-  verify, and with `registry: central` only, sign and upload. After a release, release-please proposes the next `-SNAPSHOT`.
-- **Order** — Central validates a POM against its parent *on Central*: release `krizaka-java` first and publish it;
-  then move `krizaka-parent` (and `krizaka-java.version`) in the repositories built on it to that release, and
-  release them (`krizaka-service-kit`, then the domain services). Before tagging `krizaka-java`, set each BOM
-  property to the version of that repository it ships with.
-- **Binary compatibility** — the `release` profile compares every jar with its latest release on Central (japicmp)
+- **release-please** keeps a release pull request open on `main` (`pom.xml` versions, CHANGELOG). Merging it tags `v<version>`
+  and creates the GitHub Release. The same run then publishes it, through the organisation pipeline
+  [`maven.yml`](https://github.com/krizaka/.github/blob/main/.github/workflows/maven.yml): the tag is verified, built and signed in
+  one job, uploaded by another. The last job, `published`, checks that every module is in the repository.
+- **The publish key** lives in the environment `release` of this repository, which admits the branch `main` only. The upload refuses an
+  unsigned file and a version that is already there.
+- **When a publication stops**, its error says what to do. With a file up, the version is used up: the next patch release replaces it. When
+  nothing was uploaded, run the failed jobs again. The signed files are kept one day: later, run the job « Build and sign the release »
+  again, and the upload follows. « not set: MAVEN_PUBLISH_KEY_ID » means that the environment `release` holds no key yet.
+- **Binary compatibility** — the `release` profile compares every jar with the newest release before its own version (japicmp)
   and fails on a binary-incompatible change. A deliberate break (a major, or a minor before 1.0) sets
-  `japicmp.breakBuildOnBinaryIncompatibleModifications=false` in that repository for that release.
+  `japicmp.breakBuildOnBinaryIncompatibleModifications=false` in that repository, until the release that follows. No earlier release
+  found fails too. A new jar says so until its first release: `japicmp.neverReleased=true` in its POM, and its name in the test
+  `scripts/check-published.test.mjs`. A jar that is never deployed (`maven.deploy.skip`) is not compared.
 - **Signature** — the Bouncy Castle signer of `maven-gpg-plugin` reads `MAVEN_GPG_KEY` (ASCII-armoured private key) and
-  `MAVEN_GPG_PASSPHRASE`; no `gpg` binary is needed.
-- **Upload** — `central-publishing-maven-plugin`, server id `central`, a Central Portal user token in
-  `MAVEN_CENTRAL_USERNAME` / `MAVEN_CENTRAL_PASSWORD`. Secrets live in the organisation, never in a repository.
-- **Publication is manual** — `central.autoPublish` defaults to `false`: the deployment is validated, then waits on
-  [central.sonatype.com](https://central.sonatype.com/publishing/deployments) until someone presses *Publish*. A release
-  on Central can never be deleted, so it is checked by eye first. Pass `-Dcentral.autoPublish=true` once the process is
-  trusted.
-
-Releasing by hand works the same way:
-
-```bash
-export MAVEN_GPG_KEY="$(gpg --armor --export-secret-keys <key-id>)" MAVEN_GPG_PASSPHRASE=…
-./mvnw versions:set -DnewVersion=0.1.0 -DprocessAllModules -DgenerateBackupPoms=false
-./mvnw deploy -Prelease          # with the `central` server in ~/.m2/settings.xml
-```
+  `MAVEN_GPG_PASSPHRASE`; no `gpg` binary is needed. The public key is
+  [here](https://github.com/krizaka/.github/blob/main/actions/artifact-repository/release-signing-key.asc).
 
 ## Contributing
 
@@ -155,7 +164,7 @@ What runs in the Actions tab of this repository.
 - **Docs map** (`docs-map.yml`): Checks the docs map of the repository. Runs on every pull request.
 - **Merge resolution** (`merge-resolution.yml`): Fails a PR that drops what main added without a deletion-explained line. Runs on every pull request.
 - **Post-deploy check** (`post-deploy.yml`): Waits for the live site to serve the new build, then pings IndexNow. Runs on push, on demand.
-- **Maven Central check** (`published-check.yml`): Checks the latest release is on Maven Central. Runs on a schedule, on demand.
+- **Published check** (`published-check.yml`): Checks the latest release is in our Maven repository. Runs on a schedule, on demand.
 - **Release PR** (`release-please.yml`): Keeps one release PR open from the merged commits; its merge tags the release. Runs on push.
 - **Scorecard** (`scorecard.yml`): OpenSSF Scorecard of the repository. Runs when branch rules change, on a schedule, on demand.
 - **Security scan** (`security.yml`): Secret scan (gitleaks) and workflow scan (zizmor); both are required checks. Runs on every pull request, in the merge queue, on push.

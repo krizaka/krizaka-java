@@ -1,14 +1,11 @@
-# Verifies the parent POM and the BOM on every change (with the release profile, unsigned). A v* tag builds and verifies
-# and deploys nowhere: `registry: none` until the Spaces repository exists (krizaka-internal#3345, founder 2026-11-14:
-# nothing is published to Maven Central). Central only comes back by passing `registry: central` explicitly (the monthly
-# public release, krizaka-internal#3343), and a test refuses it in a normal release. The pipeline is the organisation's:
+# Verifies the parent POM and the BOM on every change (with the release profile, unsigned), and publishes nothing: a release is
+# published by release-please.yml, from main (krizaka-internal#3345). The pipeline is the organisation's:
 # krizaka/.github/.github/workflows/maven.yml.
 name: CI
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   merge_group:
   workflow_dispatch:
@@ -26,7 +23,7 @@ jobs:
     permissions:
       contents: read
     with:
-      registry: none   # a tag run deploys nowhere (krizaka-internal#3345, #3554)
+      registry: none   # release-please.yml publishes the releases
       threads: "2"
       sonar: true   # CI analysis with JaCoCo coverage; the merge queue branch is analysed too
       # The CI scripts' own tests, with coverage: their lcov joins the JaCoCo report in the SonarCloud analysis (krizaka-internal#3553).
@@ -96,6 +93,8 @@ jobs:
             echo "::error::the NullAway violation compiled: the profile checks nothing"; exit 1
           fi
           grep -q "NullAway" violation.log || { cat violation.log; echo "::error::the build failed, but not on NullAway"; exit 1; }
+      # The binary-compatibility check bites too: it compares with an earlier release, never with the project's own version.
+      - run: bash canary/compatibility/comparison.test.sh
 
   consumers:
     # Real consumers of the parent from this change (a bug found 2026-10-28: the NullAway profile of #121 broke every

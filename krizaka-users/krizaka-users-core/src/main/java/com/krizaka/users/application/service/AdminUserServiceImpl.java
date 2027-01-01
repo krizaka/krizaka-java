@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Implements {@link AdminUserService}: the rules, then the audit line. A refusal is thrown before
- * any write and commits, so its audit line stays.
+ * any « ok » line and commits, so its own audit line stays.
  */
 @Service
 @Transactional(noRollbackFor = {AdminActionRefusedException.class, UserNotFoundException.class})
@@ -82,15 +82,17 @@ class AdminUserServiceImpl implements AdminUserService {
       throw new AdminActionRefusedException("LAST_ADMIN", "The last administrator keeps the role");
     }
     repository.setEnabled(id, false);
+    AdminUserView suspended = get(id);
     repository.appendAudit(actor.id(), actor.label(), "admin.user_suspended", id, null);
-    return get(id);
+    return suspended;
   }
 
   private AdminUserView doRestore(AdminActor actor, String id) {
     get(id);
     repository.setEnabled(id, true);
+    AdminUserView restored = get(id);
     repository.appendAudit(actor.id(), actor.label(), "admin.user_restored", id, null);
-    return get(id);
+    return restored;
   }
 
   private AdminUserView doSetAdmin(AdminActor actor, String id, boolean admin) {
@@ -103,13 +105,14 @@ class AdminUserServiceImpl implements AdminUserService {
       throw new AdminActionRefusedException("LAST_ADMIN", "The last administrator keeps the role");
     }
     repository.setAdmin(id, admin);
+    AdminUserView changed = get(id);
     repository.appendAudit(
         actor.id(),
         actor.label(),
         "admin.user_role_changed",
         id,
         admin ? "ADMIN granted" : "ADMIN withdrawn");
-    return get(id);
+    return changed;
   }
 
   private Map<String, Object> doExport(

@@ -1,9 +1,14 @@
 package com.krizaka.users.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.krizaka.test.container.AbstractContainerIntegrationTest;
+import com.krizaka.users.domain.exception.ServiceAccountProtectedException;
+import com.krizaka.users.domain.model.OrganizationActor;
 import com.krizaka.users.domain.model.User;
+import com.krizaka.users.domain.ports.inbound.ApiKeyService;
+import com.krizaka.users.domain.ports.inbound.OrganizationService;
 import com.krizaka.users.domain.ports.inbound.TokenService;
 import com.krizaka.users.domain.ports.outbound.UserRepositoryPort;
 import java.net.URI;
@@ -63,6 +68,8 @@ class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
   @Autowired UserRepositoryPort users;
   @Autowired PasswordEncoder passwords;
   @Autowired PlatformTransactionManager transactions;
+  @Autowired ApiKeyService apiKeys;
+  @Autowired OrganizationService organizations;
 
   @DynamicPropertySource
   static void connection(DynamicPropertyRegistry registry) {
@@ -297,6 +304,41 @@ class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
     assertThat(exchanged.body()).contains("SIGN_IN_AGAIN");
     assertThat(call("DELETE", "/api/v1/profile", session, confirm).statusCode()).isEqualTo(204);
     assertThat(call("GET", "/api/v1/profile", session, null).statusCode()).isEqualTo(401);
+  }
+
+  @Test
+  void aProductsLastKeyStaysAndEachRefusalLeavesItsLine() {
+    String product = account("svc_it-product", false).toString();
+    String key = "last-key-" + product;
+    String organization = "org-" + product;
+    jdbc.update(
+        "INSERT INTO api_keys (id, user_id, name, key_prefix, key_hash) VALUES (?, ?, 'k', 'oz_live_abcd', ?)",
+        key,
+        product,
+        "hash-" + product);
+    jdbc.update(
+        "INSERT INTO organizations (id, slug, name) VALUES (?, 'it-product', 'Product')",
+        organization);
+    jdbc.update(
+        "INSERT INTO organization_members (organization_id, user_id, role) VALUES (?, ?, 'SERVICE')",
+        organization,
+        product);
+    var platform = new OrganizationActor(account("keys-boss", true).toString(), true);
+
+    assertThatThrownBy(() -> apiKeys.revoke(product, key))
+        .isInstanceOf(ServiceAccountProtectedException.class);
+    assertThatThrownBy(() -> organizations.revokeServiceKey(platform, organization, key))
+        .isInstanceOf(ServiceAccountProtectedException.class);
+
+    assertThat(
+            jdbc.queryForList(
+                "SELECT actor_id FROM admin_audit WHERE action = 'service_account.key_revoked'"
+                    + " AND outcome = 'refused' AND target_id = ? ORDER BY id",
+                String.class,
+                product))
+        .containsExactly(product, platform.userId());
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM api_keys WHERE id = ?", Long.class, key))
+        .isEqualTo(1);
   }
 
   @Test

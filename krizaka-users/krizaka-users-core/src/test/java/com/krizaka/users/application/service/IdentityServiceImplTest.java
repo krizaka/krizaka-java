@@ -538,11 +538,40 @@ class IdentityServiceImplTest {
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.NullSource
   @org.junit.jupiter.params.provider.ValueSource(
-      strings = {"", "   ", "a\nb", "a\u202Eb", "a\u2066b", "a\u200Bb", "svc_mine", "SVC_x"})
+      strings = {
+        "",
+        "   ",
+        "a\nb",
+        "a\u202Eb",
+        "a\u2066b",
+        "a\u200Bb",
+        "a\u200Db",
+        "a\u200Cb",
+        "\u0639\u200C",
+        "\u200D\u0DC1",
+        "svc_mine",
+        "SVC_x"
+      })
   void correctName_refusesWhatIsNotAName(String name) {
     String id = USER_ID.toString();
     assertThrows(InvalidRequestException.class, () -> service.correctName(id, name));
     verifyNoInteractions(userRepository);
+  }
+
+  /** Persian « Ali-Reza », Sinhala « Sri » and an emoji are spelled with an invisible joiner. */
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(
+      strings = {
+        "\u0639\u0644\u06CC\u200C\u0631\u0636\u0627",
+        "\u0DC1\u0DCA\u200D\u0DBB\u0DD3",
+        "\uD83D\uDC69\u200D\uD83D\uDCBB"
+      })
+  void correctName_keepsTheJoinersARealNameNeeds(String name) {
+    when(userRepository.findById(USER_ID.toString())).thenReturn(Optional.of(stubUser()));
+
+    service.correctName(USER_ID.toString(), name);
+
+    verify(userRepository).rename(USER_ID.toString(), name);
   }
 
   @Test

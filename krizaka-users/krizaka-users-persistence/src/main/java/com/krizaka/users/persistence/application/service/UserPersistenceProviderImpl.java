@@ -111,7 +111,18 @@ class UserPersistenceProviderImpl implements UserPersistenceProvider {
   public void updatePasswordHashByEmail(String email, String passwordHash) {
     Objects.requireNonNull(email, EMAIL_CANNOT_BE_NULL);
     Objects.requireNonNull(passwordHash, "Password hash cannot be null");
-    userRepository.updatePasswordHashByEmail(email, passwordHash);
+    userRepository.updatePasswordHashByEmail(email, passwordHash, Instant.now());
+  }
+
+  @Override
+  public boolean replacePassword(String id, String checkedHash, String newHash) {
+    return userRepository.replacePassword(id, checkedHash, newHash, Instant.now()) == 1;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Instant> passwordChangedAt(String id) {
+    return userRepository.findPasswordChangedAt(id);
   }
 
   @Override

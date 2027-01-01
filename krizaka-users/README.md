@@ -35,6 +35,7 @@ Built for and used by [Sovkora](https://github.com/krizaka/sovkora), the soverei
 | Log in with Google or GitHub | `POST /api/v1/auth/oauth` |
 | Forgot password (single-use token, SHA-256 hashed, 15 minutes) | `POST /api/v1/auth/forgot` |
 | Reset password | `POST /api/v1/auth/reset` |
+| Change one's password: a new session is answered, those opened before are refused by this service | `PUT /api/v1/profile/password` `{currentPassword, newPassword}` (`409` with `WRONG_PASSWORD`, `TRY_LATER` or `NO_PASSWORD`) |
 | Profile and preferences | `GET /api/v1/profile` · `PUT /api/v1/profile/preferences` |
 | One's own account: correct the name, take the data, erase it | `PATCH /api/v1/profile` `{username}` · `GET /api/v1/profile/export` · `DELETE /api/v1/profile` `{confirmEmail}` after a recent sign-in (`409` with `SIGN_IN_AGAIN` otherwise) |
 | Organizations | `GET/POST /api/v1/organizations` · `GET /{id}` · `GET/PUT /{id}/members` · `DELETE /{id}/members/{userId}` · `POST /{id}/service-accounts` · `GET /{id}/service-keys` · `DELETE /{id}/service-keys/{keyId}` (owner or administrator; a `svc_*` account is attached as `SERVICE`; schema: `10-identity.sql` and Flyway `V4__organizations.sql`) |

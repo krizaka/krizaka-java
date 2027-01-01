@@ -1,6 +1,7 @@
 package com.krizaka.users.persistence.infrastructure.adapter.persistence.repository;
 
 import com.krizaka.users.persistence.infrastructure.adapter.persistence.entity.UserEntity;
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -71,13 +72,29 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
    *
    * @param email The user's email address.
    * @param hash The new BCrypt password hash.
+   * @param at The moment, read on the clock that dates the sessions.
    * @return The number of rows updated.
    */
   @Modifying
   @Query(
-      "UPDATE UserEntity u SET u.passwordHash = :hash, u.passwordChangedAt = CURRENT_TIMESTAMP"
+      "UPDATE UserEntity u SET u.passwordHash = :hash, u.passwordChangedAt = :at"
           + " WHERE u.email = :email")
-  int updatePasswordHashByEmail(@Param("email") String email, @Param("hash") String hash);
+  int updatePasswordHashByEmail(
+      @Param("email") String email, @Param("hash") String hash, @Param("at") Instant at);
+
+  /** The same for one account, only while its hash is the one that was checked. */
+  @Modifying
+  @Query(
+      "UPDATE UserEntity u SET u.passwordHash = :hash, u.passwordChangedAt = :at"
+          + " WHERE u.id = :id AND u.passwordHash = :checked")
+  int replacePassword(
+      @Param("id") String id,
+      @Param("checked") String checked,
+      @Param("hash") String hash,
+      @Param("at") Instant at);
+
+  @Query("SELECT u.passwordChangedAt FROM UserEntity u WHERE u.id = :id")
+  Optional<Instant> findPasswordChangedAt(@Param("id") String id);
 
   /**
    * Replaces the hash by a stronger one of the same password (rehash at sign-in): {@code

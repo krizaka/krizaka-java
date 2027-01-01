@@ -169,6 +169,7 @@ com.krizaka.users.domain.ports.inbound.RateLimitProvider
 com.krizaka.users.domain.ports.inbound.SocialConnectionService
 com.krizaka.users.domain.ports.inbound.TokenService
 com.krizaka.users.domain.ports.inbound.UserProfileProvider
+com.krizaka.users.domain.ports.inbound.password.PasswordChangeService
 com.krizaka.users.domain.ports.outbound.AdminUserRepositoryPort
 com.krizaka.users.domain.ports.outbound.ApiKeyRepositoryPort
 com.krizaka.users.domain.ports.outbound.AuthorityRepositoryPort
@@ -229,6 +230,7 @@ com.krizaka.users.infrastructure.adapter.rest.dto.UserCredentialRequest
 com.krizaka.users.infrastructure.adapter.rest.dto.UserCredentialResponse
 com.krizaka.users.infrastructure.adapter.rest.dto.UserDescriptor
 com.krizaka.users.infrastructure.adapter.rest.dto.VerifyTokenRequest
+com.krizaka.users.infrastructure.adapter.rest.dto.password.ChangePasswordRequest
 com.krizaka.users.infrastructure.config.IdentityConfig
 com.krizaka.users.infrastructure.config.IssuerKeys
 com.krizaka.users.infrastructure.config.JwtConfig

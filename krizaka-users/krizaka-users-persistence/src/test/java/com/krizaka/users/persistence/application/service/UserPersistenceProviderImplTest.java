@@ -201,11 +201,12 @@ class UserPersistenceProviderImplTest {
   @Test
   @DisplayName("updatePasswordHashByEmail updates password hash")
   void updatePassword() {
-    when(repository.updatePasswordHashByEmail("john@test.com", "hash")).thenReturn(1);
+    when(repository.updatePasswordHashByEmail(eq("john@test.com"), eq("hash"), any()))
+        .thenReturn(1);
 
     provider.updatePasswordHashByEmail("john@test.com", "hash");
 
-    verify(repository).updatePasswordHashByEmail("john@test.com", "hash");
+    verify(repository).updatePasswordHashByEmail(eq("john@test.com"), eq("hash"), any());
   }
 
   @Test

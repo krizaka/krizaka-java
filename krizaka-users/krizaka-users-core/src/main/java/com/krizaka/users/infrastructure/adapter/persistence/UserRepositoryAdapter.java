@@ -5,6 +5,7 @@ import com.krizaka.users.domain.model.UserSecurityInfo;
 import com.krizaka.users.domain.ports.outbound.UserRepositoryPort;
 import com.krizaka.users.persistence.domain.model.UserDto;
 import com.krizaka.users.persistence.domain.ports.UserPersistenceProvider;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -96,6 +97,16 @@ class UserRepositoryAdapter implements UserRepositoryPort {
   @Override
   public void updatePasswordHashByEmail(String email, String passwordHash) {
     provider.updatePasswordHashByEmail(email, passwordHash);
+  }
+
+  @Override
+  public boolean replacePassword(String userId, String checkedHash, String newHash) {
+    return provider.replacePassword(userId, checkedHash, newHash);
+  }
+
+  @Override
+  public Optional<Instant> passwordChangedAt(String userId) {
+    return provider.passwordChangedAt(userId);
   }
 
   @Override

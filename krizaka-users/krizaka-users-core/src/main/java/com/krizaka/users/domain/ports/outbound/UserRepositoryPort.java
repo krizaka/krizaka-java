@@ -2,6 +2,7 @@ package com.krizaka.users.domain.ports.outbound;
 
 import com.krizaka.users.domain.model.User;
 import com.krizaka.users.domain.model.UserSecurityInfo;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -94,6 +95,16 @@ public interface UserRepositoryPort {
    * @param passwordHash The new BCrypt password hash.
    */
   void updatePasswordHashByEmail(String email, String passwordHash);
+
+  /**
+   * Replaces the password of an account that still has the one that was checked.
+   *
+   * @return {@code false} when it changed meanwhile: nothing is written
+   */
+  boolean replacePassword(String userId, String checkedHash, String newHash);
+
+  /** When the password last changed; empty when it never did. */
+  Optional<Instant> passwordChangedAt(String userId);
 
   /**
    * Replaces the hash by a stronger one of the same password (rehash at sign-in); sessions stay

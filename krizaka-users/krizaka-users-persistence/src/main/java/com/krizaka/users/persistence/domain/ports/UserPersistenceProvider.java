@@ -1,6 +1,7 @@
 package com.krizaka.users.persistence.domain.ports;
 
 import com.krizaka.users.persistence.domain.model.UserDto;
+import java.time.Instant;
 import java.util.Optional;
 
 /** Port interface for managing User persistence operations. */
@@ -33,6 +34,11 @@ public interface UserPersistenceProvider {
    * @param passwordHash The new BCrypt password hash.
    */
   void updatePasswordHashByEmail(String email, String passwordHash);
+
+  /** Replaces the password if its hash is still the one given; {@code false} otherwise. */
+  boolean replacePassword(String id, String checkedHash, String newHash);
+
+  Optional<Instant> passwordChangedAt(String id);
 
   /** Stores a stronger hash of the same password; {@code password_changed_at} is not touched. */
   void rehashPasswordByEmail(String email, String passwordHash);

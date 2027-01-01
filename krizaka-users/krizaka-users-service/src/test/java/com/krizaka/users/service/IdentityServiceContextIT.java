@@ -306,6 +306,98 @@ class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
     assertThat(call("GET", "/api/v1/profile", session, null).statusCode()).isEqualTo(401);
   }
 
+  private UUID accountWithPassword(String name, String password) {
+    UUID person = account(name, false);
+    jdbc.update(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        passwords.encode(password),
+        person.toString());
+    return person;
+  }
+
+  private HttpResponse<String> signIn(String name, String password) throws Exception {
+    return call(
+        "POST",
+        "/api/v1/auth/login",
+        null,
+        "{\"email\":\"" + name + "@example.test\",\"password\":\"" + password + "\"}");
+  }
+
+  private HttpResponse<String> changePassword(String session, String current, String next)
+      throws Exception {
+    return call(
+        "PUT",
+        "/api/v1/profile/password",
+        session,
+        "{\"currentPassword\":\"" + current + "\",\"newPassword\":\"" + next + "\"}");
+  }
+
+  private static String session(HttpResponse<String> answer) {
+    assertThat(answer.statusCode()).isEqualTo(200);
+    Matcher issued = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(answer.body());
+    assertThat(issued.find()).isTrue();
+    return issued.group(1);
+  }
+
+  @Test
+  void aPersonChangesTheirPassword() throws Exception {
+    UUID person = accountWithPassword("changes-password", "the first long phrase");
+    String session = session(signIn("changes-password", "the first long phrase"));
+
+    assertThat(changePassword(session, "the first long phrase", "short").statusCode())
+        .isEqualTo(400);
+    session(changePassword(session, "the first long phrase", "the second long phrase"));
+
+    assertThat(signIn("changes-password", "the first long phrase").statusCode()).isEqualTo(401);
+    session(signIn("changes-password", "the second long phrase"));
+    assertThat(
+            jdbc.queryForList(
+                "SELECT outcome FROM admin_audit WHERE action = 'identity.password_changed'"
+                    + " AND actor_id = ? AND target_id = actor_id",
+                String.class,
+                person.toString()))
+        .containsExactly("ok");
+  }
+
+  @Test
+  void aPasswordChangeEndsTheOtherSessions() throws Exception {
+    UUID person = accountWithPassword("ends-sessions", "the first long phrase");
+    String elsewhere = session(signIn("ends-sessions", "the first long phrase"));
+    String here = session(signIn("ends-sessions", "the first long phrase"));
+    // A session is dated to the second.
+    Thread.sleep(1100);
+
+    String renewed =
+        session(changePassword(here, "the first long phrase", "the second long phrase"));
+
+    assertThat(call("GET", "/api/v1/profile", renewed, null).statusCode()).isEqualTo(200);
+    assertThat(call("GET", "/api/v1/profile", elsewhere, null).statusCode()).isEqualTo(401);
+    assertThat(call("GET", "/api/v1/profile", here, null).statusCode()).isEqualTo(401);
+
+    Thread.sleep(1100);
+    users.updatePasswordHashByEmail("ends-sessions@example.test", passwords.encode("a reset one"));
+    assertThat(call("GET", "/api/v1/profile", renewed, null).statusCode())
+        .as("the reset by e-mail ends them too: %s", person)
+        .isEqualTo(401);
+  }
+
+  @Test
+  void wrongCurrentPasswordsWaitWithoutLockingTheSignIn() throws Exception {
+    accountWithPassword("guessed-at", "the first long phrase");
+    String session = session(signIn("guessed-at", "the first long phrase"));
+
+    for (int tries = 0; tries < 5; tries++) {
+      var wrong = changePassword(session, "not the phrase", "the second long phrase");
+      assertThat(wrong.statusCode()).isEqualTo(409);
+      assertThat(wrong.body()).contains("WRONG_PASSWORD");
+    }
+
+    var right = changePassword(session, "the first long phrase", "the second long phrase");
+    assertThat(right.statusCode()).isEqualTo(409);
+    assertThat(right.body()).contains("TRY_LATER");
+    session(signIn("guessed-at", "the first long phrase"));
+  }
+
   @Test
   void aProductsLastKeyStaysAndEachRefusalLeavesItsLine() {
     String product = account("svc_it-product", false).toString();

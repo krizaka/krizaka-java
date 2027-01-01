@@ -8,6 +8,7 @@ import com.krizaka.users.domain.model.User;
 import com.krizaka.users.domain.ports.inbound.AdminUserService;
 import com.krizaka.users.domain.ports.inbound.IdentityService;
 import com.krizaka.users.domain.ports.inbound.TokenService;
+import com.krizaka.users.domain.ports.inbound.password.PasswordChangeService;
 import com.krizaka.users.infrastructure.adapter.rest.dto.AdminEraseRequest;
 import com.krizaka.users.infrastructure.adapter.rest.dto.UserDescriptor;
 import java.time.Instant;
@@ -24,8 +25,9 @@ class ProfileControllerTest {
   private final IdentityService identityService = mock(IdentityService.class);
   private final AdminUserService accounts = mock(AdminUserService.class);
   private final TokenService tokens = mock(TokenService.class);
+  private final PasswordChangeService passwords = mock(PasswordChangeService.class);
   private final ProfileController controller =
-      new ProfileController(identityService, accounts, tokens);
+      new ProfileController(identityService, accounts, tokens, passwords);
 
   private static User user(UUID id) {
     return new User(

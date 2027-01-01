@@ -39,7 +39,7 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
       "spring.flyway.enabled=false",
       "spring.jpa.hibernate.ddl-auto=none",
       "spring.datasource.hikari.schema=self_erase",
-      "spring.autoconfigure.exclude=org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration"
+      "spring.autoconfigure.exclude=org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration"
     })
 class SelfEraseIT extends AbstractContainerIntegrationTest {
 

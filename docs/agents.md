@@ -58,7 +58,7 @@
   named like it and built from its repository — `www.krizaka.com` is the company, `ui.krizaka.com` Krizaka UI,
   **`java.krizaka.com` this**. A static Next.js export (`output: "export"`, no server) with Fumadocs, `@krizaka/ui`,
   `@krizaka/tokens`, `@krizaka/fonts`; dark and light, English under `/en/` and French under `/fr/`.
-- **The site wears the product register** (`<html data-surface="product">`): the frame is `SiteBar`, `SiteFoot` and `FamilyStrip`
+- **The site wears the product register** (`<html data-surface="product">`): the frame is `SiteBar` and `SiteFoot` (the footer every Krizaka site shares)
   in `site/app/components/`, put around a page by `Frame` (`SiteRoot.tsx`); the family's names and addresses come from
   `@krizaka/org`. The theme follows the system until the reader chooses one. No product is named outside the family strip.
   The skip link leads to `#content`, and in the documentation to `#nd-page`, Fumadocs' article: a page there that is not a guide

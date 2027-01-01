@@ -5,8 +5,11 @@ import com.krizaka.users.domain.model.User;
 import com.krizaka.users.domain.ports.inbound.AdminUserService;
 import com.krizaka.users.domain.ports.inbound.IdentityService;
 import com.krizaka.users.domain.ports.inbound.TokenService;
+import com.krizaka.users.domain.ports.inbound.password.PasswordChangeService;
 import com.krizaka.users.infrastructure.adapter.rest.dto.AdminEraseRequest;
+import com.krizaka.users.infrastructure.adapter.rest.dto.AuthResponse;
 import com.krizaka.users.infrastructure.adapter.rest.dto.UserDescriptor;
+import com.krizaka.users.infrastructure.adapter.rest.dto.password.ChangePasswordRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,13 +38,18 @@ public class ProfileController {
   private final IdentityService identityService;
   private final AdminUserService accounts;
   private final TokenService tokens;
+  private final PasswordChangeService passwords;
 
   public ProfileController(
-      IdentityService identityService, AdminUserService accounts, TokenService tokens) {
+      IdentityService identityService,
+      AdminUserService accounts,
+      TokenService tokens,
+      PasswordChangeService passwords) {
     this.identityService =
         Objects.requireNonNull(identityService, "IdentityService must not be null");
     this.accounts = accounts;
     this.tokens = tokens;
+    this.passwords = passwords;
   }
 
   /** Returns the authenticated user's profile. */
@@ -67,6 +75,23 @@ public class ProfileController {
       @RequestBody CorrectNameRequest request, @AuthenticationPrincipal User user) {
     return ResponseEntity.ok(
         toDescriptor(identityService.correctName(user.id().toString(), request.username())));
+  }
+
+  /**
+   * Changes the signed-in person's password and answers with a new session: the ones opened before
+   * are over. 409 with {@code WRONG_PASSWORD}, {@code TRY_LATER} or {@code NO_PASSWORD}.
+   */
+  @PutMapping("/password")
+  public ResponseEntity<AuthResponse> changePassword(
+      @RequestBody ChangePasswordRequest request, @AuthenticationPrincipal User user) {
+    passwords.change(user, request.currentPassword(), request.newPassword());
+    return ResponseEntity.ok(
+        new AuthResponse(
+            tokens.issueAtSignIn(user),
+            user.username(),
+            user.email(),
+            List.copyOf(user.authorities()),
+            user.activeInterceptions()));
   }
 
   /** What the identity context holds about the signed-in person (Law 25 portability). */

@@ -4,6 +4,7 @@ import com.krizaka.security.web.SecurityBaseline;
 import com.krizaka.users.domain.model.User;
 import com.krizaka.users.domain.ports.inbound.ApiKeyService;
 import com.krizaka.users.domain.ports.inbound.IdentityService;
+import com.krizaka.users.domain.ports.inbound.password.PasswordChangeService;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +44,7 @@ public class SecurityConfig {
 
   private final IdentityService identityService;
   private final ApiKeyService apiKeyService;
+  private final PasswordChangeService passwords;
   private final JwtDecoder identityJwtDecoder;
   private final InternalProperties internal;
 
@@ -50,10 +52,12 @@ public class SecurityConfig {
       InternalProperties internal,
       IdentityService identityService,
       ApiKeyService apiKeyService,
+      PasswordChangeService passwords,
       @Qualifier("identityJwtDecoder") JwtDecoder identityJwtDecoder) {
     this.internal = internal;
     this.identityService = identityService;
     this.apiKeyService = apiKeyService;
+    this.passwords = passwords;
     this.identityJwtDecoder = identityJwtDecoder;
   }
 
@@ -97,6 +101,9 @@ public class SecurityConfig {
       return serviceUser(decoded.getSubject());
     }
 
+    if (passwords.endedSession(decoded.getSubject(), decoded.getIssuedAt())) {
+      throw new BadCredentialsException("The password changed since this session was opened");
+    }
     try {
       return identityService.getUser(decoded.getSubject());
     } catch (RuntimeException ex) {

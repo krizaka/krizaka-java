@@ -35,6 +35,7 @@ Built for and used by [Sovkora](https://github.com/krizaka/sovkora), the soverei
 | Log in with Google or GitHub | `POST /api/v1/auth/oauth` |
 | Forgot password (single-use token, SHA-256 hashed, 15 minutes) | `POST /api/v1/auth/forgot` |
 | Reset password | `POST /api/v1/auth/reset` |
+| Change one's password: a new session is answered, those opened before are refused by this service | `PUT /api/v1/profile/password` `{currentPassword, newPassword}` (`409` with `WRONG_PASSWORD`, `TRY_LATER` or `NO_PASSWORD`) |
 | Profile and preferences | `GET /api/v1/profile` · `PUT /api/v1/profile/preferences` |
 | One's own account: correct the name, take the data, erase it | `PATCH /api/v1/profile` `{username}` · `GET /api/v1/profile/export` · `DELETE /api/v1/profile` `{confirmEmail}` after a recent sign-in (`409` with `SIGN_IN_AGAIN` otherwise) |
 | Organizations | `GET/POST /api/v1/organizations` · `GET /{id}` · `GET/PUT /{id}/members` · `DELETE /{id}/members/{userId}` · `POST /{id}/service-accounts` · `GET /{id}/service-keys` · `DELETE /{id}/service-keys/{keyId}` (owner or administrator; a `svc_*` account is attached as `SERVICE`; schema: `10-identity.sql` and Flyway `V4__organizations.sql`) |
@@ -181,7 +182,7 @@ sessions. A right password is looked up in the breach corpus again at every sign
 chosen): a hit leaves an `identity.password_breached_at_signin` audit line (user id, never the password), the sign-in is not blocked
 and an unreachable service is ignored (logged).
 
-**Lockout of failed sign-ins** is durable (`login_lockout`, Flyway V6): one counter per account from one address and one per account
+**Lockout of failed sign-ins** (and, on its own counter, of wrong current passwords when a person changes theirs) is durable (`login_lockout`, Flyway V6): one counter per account from one address and one per account
 from anywhere, keyed by a SHA-256 of the lower-cased account (and address), so the table holds no mailbox and a changed case buys
 nothing. Past the threshold every further failure doubles the lock up to a ceiling; a locked account refuses even the right
 password; a success clears the address counter only. It survives a restart and is shared by every instance. The thresholds

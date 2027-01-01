@@ -2,6 +2,7 @@ package com.krizaka.users.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import com.krizaka.test.container.AbstractContainerIntegrationTest;
 import com.krizaka.users.domain.exception.ServiceAccountProtectedException;
@@ -15,7 +16,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -61,6 +64,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
 
   private static final HttpClient HTTP = HttpClient.newHttpClient();
+
+  private static final String HASH_OF = "SELECT password_hash FROM users WHERE id = ?";
 
   @LocalServerPort int port;
   @Autowired JdbcTemplate jdbc;
@@ -304,6 +309,160 @@ class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
     assertThat(exchanged.body()).contains("SIGN_IN_AGAIN");
     assertThat(call("DELETE", "/api/v1/profile", session, confirm).statusCode()).isEqualTo(204);
     assertThat(call("GET", "/api/v1/profile", session, null).statusCode()).isEqualTo(401);
+  }
+
+  private UUID accountWithPassword(String name, String password) {
+    UUID person = account(name, false);
+    jdbc.update(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        passwords.encode(password),
+        person.toString());
+    return person;
+  }
+
+  private HttpResponse<String> signIn(String name, String password) throws Exception {
+    return call(
+        "POST",
+        "/api/v1/auth/login",
+        null,
+        "{\"email\":\"" + name + "@example.test\",\"password\":\"" + password + "\"}");
+  }
+
+  private HttpResponse<String> changePassword(String session, String current, String next)
+      throws Exception {
+    return call(
+        "PUT",
+        "/api/v1/profile/password",
+        session,
+        "{\"currentPassword\":\"" + current + "\",\"newPassword\":\"" + next + "\"}");
+  }
+
+  private static String session(HttpResponse<String> answer) {
+    assertThat(answer.statusCode()).isEqualTo(200);
+    Matcher issued = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(answer.body());
+    assertThat(issued.find()).isTrue();
+    return issued.group(1);
+  }
+
+  @Test
+  void aPersonChangesTheirPassword() throws Exception {
+    UUID person = accountWithPassword("changes-password", "the first long phrase");
+    String session = session(signIn("changes-password", "the first long phrase"));
+
+    assertThat(changePassword(session, "the first long phrase", "short").statusCode())
+        .isEqualTo(400);
+    session(changePassword(session, "the first long phrase", "the second long phrase"));
+
+    assertThat(signIn("changes-password", "the first long phrase").statusCode()).isEqualTo(401);
+    session(signIn("changes-password", "the second long phrase"));
+    assertThat(
+            jdbc.queryForList(
+                "SELECT outcome FROM admin_audit WHERE action = 'identity.password_changed'"
+                    + " AND actor_id = ? AND target_id = actor_id",
+                String.class,
+                person.toString()))
+        .containsExactly("ok");
+  }
+
+  /** A session is dated to the second: what comes next is dated after what came before. */
+  private static void nextSecond() {
+    long second = Instant.now().getEpochSecond();
+    await().until(() -> Instant.now().getEpochSecond() > second);
+  }
+
+  @Test
+  void aPasswordChangeEndsTheOtherSessions() throws Exception {
+    UUID person = accountWithPassword("ends-sessions", "the first long phrase");
+    String elsewhere = session(signIn("ends-sessions", "the first long phrase"));
+    String here = session(signIn("ends-sessions", "the first long phrase"));
+    nextSecond();
+
+    String renewed =
+        session(changePassword(here, "the first long phrase", "the second long phrase"));
+
+    assertThat(call("GET", "/api/v1/profile", renewed, null).statusCode()).isEqualTo(200);
+    assertThat(call("GET", "/api/v1/profile", elsewhere, null).statusCode()).isEqualTo(401);
+    assertThat(call("GET", "/api/v1/profile", here, null).statusCode()).isEqualTo(401);
+
+    nextSecond();
+    users.updatePasswordHashByEmail("ends-sessions@example.test", passwords.encode("a reset one"));
+    assertThat(call("GET", "/api/v1/profile", renewed, null).statusCode())
+        .as("the reset by e-mail ends them too: %s", person)
+        .isEqualTo(401);
+  }
+
+  @Test
+  void aPreferenceSavedMeanwhileDoesNotPutTheOldPasswordBack() throws Exception {
+    String id = accountWithPassword("saves-meanwhile", "the first long phrase").toString();
+    String old = jdbc.queryForObject(HASH_OF, String.class, id);
+    var itself = new TransactionTemplate(transactions);
+    itself.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+    new TransactionTemplate(transactions)
+        .executeWithoutResult(
+            saving -> {
+              User read = users.findById(id).orElseThrow();
+              assertThat(itself.<Boolean>execute(s -> users.replacePassword(id, old, "a new one")))
+                  .isTrue();
+              users.save(
+                  new User(
+                      read.id(),
+                      read.username(),
+                      read.email(),
+                      read.enabled(),
+                      read.authorities(),
+                      Map.of("theme", "dark"),
+                      read.activeInterceptions(),
+                      read.rateLimitTier()));
+            });
+
+    assertThat(jdbc.queryForObject(HASH_OF, String.class, id)).isEqualTo("a new one");
+    assertThat(users.passwordChangedAt(id)).isPresent();
+    assertThat(users.findById(id).orElseThrow().preferences()).containsEntry("theme", "dark");
+  }
+
+  @Test
+  void aPasswordIsReplacedOnlyOverTheOneThatWasChecked() {
+    String id = accountWithPassword("replaced-once", "the first long phrase").toString();
+    String checked = jdbc.queryForObject(HASH_OF, String.class, id);
+
+    assertThat(users.replacePassword(id, checked, "the first change")).isTrue();
+    assertThat(users.replacePassword(id, checked, "the second change")).isFalse();
+
+    assertThat(jdbc.queryForObject(HASH_OF, String.class, id)).isEqualTo("the first change");
+  }
+
+  @Test
+  void aPasswordChangeEndsTheResetLinksAskedBefore() throws Exception {
+    accountWithPassword("asked-a-link", "the first long phrase");
+    jdbc.update(
+        "INSERT INTO password_resets (id, email, token_hash, expires_at) VALUES"
+            + " ('asked-a-link', 'asked-a-link@example.test', 'hash', now() + interval '15 minutes')");
+    String session = session(signIn("asked-a-link", "the first long phrase"));
+
+    session(changePassword(session, "the first long phrase", "the second long phrase"));
+
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM password_resets WHERE id = 'asked-a-link'", Long.class))
+        .isZero();
+  }
+
+  @Test
+  void wrongCurrentPasswordsWaitWithoutLockingTheSignIn() throws Exception {
+    accountWithPassword("guessed-at", "the first long phrase");
+    String session = session(signIn("guessed-at", "the first long phrase"));
+
+    for (int tries = 0; tries < 5; tries++) {
+      var wrong = changePassword(session, "not the phrase", "the second long phrase");
+      assertThat(wrong.statusCode()).isEqualTo(409);
+      assertThat(wrong.body()).contains("WRONG_PASSWORD");
+    }
+
+    var right = changePassword(session, "the first long phrase", "the second long phrase");
+    assertThat(right.statusCode()).isEqualTo(409);
+    assertThat(right.body()).contains("TRY_LATER");
+    session(signIn("guessed-at", "the first long phrase"));
   }
 
   @Test

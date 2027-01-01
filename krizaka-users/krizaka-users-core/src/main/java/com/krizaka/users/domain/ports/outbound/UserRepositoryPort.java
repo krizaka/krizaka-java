@@ -51,6 +51,12 @@ public interface UserRepositoryPort {
   User save(User user);
 
   /**
+   * Changes the username and nothing else, so a suspension or a new password written meanwhile
+   * stays.
+   */
+  void rename(String userId, String username);
+
+  /**
    * Creates a new user record with their initial password hash.
    *
    * @param user The User domain record.

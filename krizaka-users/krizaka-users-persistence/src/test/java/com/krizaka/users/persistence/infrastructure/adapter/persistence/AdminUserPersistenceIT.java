@@ -54,7 +54,9 @@ class AdminUserPersistenceIT extends AbstractContainerIntegrationTest {
                 postgres().getJdbcUrl(), postgres().getUsername(), postgres().getPassword());
         var statement = connection.createStatement()) {
       for (String table :
-          new String[] {"rate_limit_tiers", "users", "authorities", "admin_audit"}) {
+          new String[] {
+            "rate_limit_tiers", "users", "authorities", "admin_audit", "password_resets"
+          }) {
         Matcher m =
             Pattern.compile("CREATE TABLE " + table + " \\(.*?\\n\\);", Pattern.DOTALL)
                 .matcher(sql);

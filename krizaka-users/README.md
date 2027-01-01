@@ -36,6 +36,7 @@ Built for and used by [Sovkora](https://github.com/krizaka/sovkora), the soverei
 | Forgot password (single-use token, SHA-256 hashed, 15 minutes) | `POST /api/v1/auth/forgot` |
 | Reset password | `POST /api/v1/auth/reset` |
 | Profile and preferences | `GET /api/v1/profile` · `PUT /api/v1/profile/preferences` |
+| One's own account: correct the name, take the data, erase it | `PATCH /api/v1/profile` `{username}` · `GET /api/v1/profile/export` · `DELETE /api/v1/profile` `{confirmEmail}` after a recent sign-in (`409` with `SIGN_IN_AGAIN` otherwise) |
 | Organizations | `GET/POST /api/v1/organizations` · `GET /{id}` · `GET/PUT /{id}/members` · `DELETE /{id}/members/{userId}` · `POST /{id}/service-accounts` · `GET /{id}/service-keys` · `DELETE /{id}/service-keys/{keyId}` (owner or administrator; a `svc_*` account is attached as `SERVICE`; schema: `10-identity.sql` and Flyway `V4__organizations.sql`) |
 | API keys | `GET/POST /api/v1/api-keys` · `DELETE /api/v1/api-keys/{id}` |
 | Provider credentials (bring your own key, encrypted at rest) | `GET/POST /api/v1/credentials` · `DELETE /api/v1/credentials/{provider}` |
@@ -188,6 +189,11 @@ password; a success clears the address counter only. It survives a restart and i
 single row of `lockout_settings`, read and replaced by an administrator at `GET|PUT /api/v1/admin/lockout-policy`, each change audited
 (`identity.lockout_policy_changed`, old and new figures). The old `krizaka.users-service.rate-limit.lockout.*` properties are gone.
 If the store is unreachable the check is skipped and logged; the per-address budget still applies.
+
+A person erases their own account only after a recent sign-in: 10 minutes by default (1 to 60), the single row of
+`account_settings`, read and replaced by an administrator at `GET|PUT /api/v1/admin/recent-sign-in` `{maxAgeMinutes}`, audited
+(`identity.recent_sign_in_changed`). The proof is the `auth_time` claim of the session, set by the sign-in endpoints alone: a
+session exchanged for an API key has none, so a leaked key cannot erase the account.
 
 **The GitHub verifier** reads its client secret from the vault at each call (the environment value is only the fallback while no
 vault key is set), so a rotation by an administrator needs no restart.

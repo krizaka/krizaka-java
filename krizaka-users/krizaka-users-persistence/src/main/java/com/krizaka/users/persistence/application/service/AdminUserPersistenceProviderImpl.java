@@ -77,15 +77,35 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
   }
 
   @Override
-  @Transactional(readOnly = true)
   public long countEnabledAdmins() {
-    return ((Number)
-            em.createNativeQuery(
-                    "SELECT count(*) FROM users u JOIN authorities a ON a.user_id = u.id"
-                        + " WHERE a.authority_name = :admin AND u.enabled = true")
-                .setParameter("admin", ADMIN)
-                .getSingleResult())
-        .longValue();
+    // The rows are locked in one order: of two administrators leaving at once, the second waits,
+    // then counts without the first.
+    return em.createNativeQuery(
+            "SELECT u.id FROM users u JOIN authorities a ON a.user_id = u.id"
+                + " WHERE a.authority_name = :admin AND u.enabled = true"
+                + " ORDER BY u.id FOR UPDATE")
+        .setParameter("admin", ADMIN)
+        .getResultList()
+        .size();
+  }
+
+  @Override
+  public void lock(String id) {
+    em.createNativeQuery("SELECT u.id FROM users u WHERE u.id = :id FOR UPDATE")
+        .setParameter("id", id)
+        .getResultList();
+  }
+
+  @Override
+  public void lockForErasure(String id) {
+    em.createNativeQuery(
+            "SELECT u.id FROM users u WHERE u.id = :id OR (u.enabled = true AND EXISTS"
+                + " (SELECT 1 FROM authorities a"
+                + " WHERE a.user_id = u.id AND a.authority_name = :admin))"
+                + " ORDER BY u.id FOR UPDATE")
+        .setParameter("id", id)
+        .setParameter("admin", ADMIN)
+        .getResultList();
   }
 
   @Override
@@ -115,6 +135,12 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
 
   @Override
   public void delete(String id) {
+    // password_resets is keyed by the e-mail, so no cascade reaches it.
+    em.createNativeQuery(
+            "DELETE FROM password_resets WHERE lower(email) ="
+                + " (SELECT lower(email) FROM users WHERE id = :id)")
+        .setParameter("id", id)
+        .executeUpdate();
     em.createNativeQuery("DELETE FROM users WHERE id = :id").setParameter("id", id).executeUpdate();
   }
 
@@ -125,7 +151,6 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
   }
 
   @Override
-  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
   public void appendAuditOutcome(
       String actorId,
       String actorLabel,
@@ -194,6 +219,24 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
     em.createNativeQuery(
             "UPDATE admin_audit SET actor_label = 'deleted account' WHERE actor_id = :id")
         .setParameter("id", actorId)
+        .executeUpdate();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public int recentSignInMaxAgeMinutes() {
+    return ((Number)
+            em.createNativeQuery("SELECT recent_sign_in_minutes FROM account_settings WHERE id = 1")
+                .getSingleResult())
+        .intValue();
+  }
+
+  @Override
+  public void saveRecentSignInMaxAgeMinutes(int minutes) {
+    em.createNativeQuery(
+            "UPDATE account_settings SET recent_sign_in_minutes = :m,"
+                + " updated_at = CURRENT_TIMESTAMP WHERE id = 1")
+        .setParameter("m", minutes)
         .executeUpdate();
   }
 

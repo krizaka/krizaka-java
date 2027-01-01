@@ -4,6 +4,7 @@ import com.krizaka.users.domain.exception.BadCredentialsException;
 import com.krizaka.users.domain.exception.ConfigurationException;
 import com.krizaka.users.domain.exception.InvalidRequestException;
 import com.krizaka.users.domain.exception.RegistrationClosedException;
+import com.krizaka.users.domain.exception.ServiceAccountProtectedException;
 import com.krizaka.users.domain.exception.UserAlreadyExistsException;
 import com.krizaka.users.domain.exception.UserNotFoundException;
 import com.krizaka.users.domain.model.User;
@@ -12,6 +13,7 @@ import com.krizaka.users.domain.model.UserRegisteredEvent;
 import com.krizaka.users.domain.model.UserSecurityInfo;
 import com.krizaka.users.domain.model.VerificationToken;
 import com.krizaka.users.domain.ports.inbound.IdentityService;
+import com.krizaka.users.domain.ports.inbound.OrganizationService;
 import com.krizaka.users.domain.ports.inbound.PasswordPolicyService;
 import com.krizaka.users.domain.ports.outbound.AuthorityRepositoryPort;
 import com.krizaka.users.domain.ports.outbound.CryptographyPort;
@@ -28,8 +30,10 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -59,6 +63,20 @@ class IdentityServiceImpl implements IdentityService {
   private static final String ONBOARDING_KEY = "onboarding";
   private static final String INVALID_CREDENTIALS_MSG = "Invalid email or password";
   private static final String ROLE_USER = "ROLE_USER";
+
+  /** The width of {@code users.username}. */
+  private static final int MAX_NAME_LENGTH = 100;
+
+  private static final int ZERO_WIDTH_NON_JOINER = 0x200C;
+  private static final int ZERO_WIDTH_JOINER = 0x200D;
+
+  /** Scripts that never need a joiner: there, it only hides in a name. */
+  private static final Set<Character.UnicodeScript> WITHOUT_JOINERS =
+      EnumSet.of(
+          Character.UnicodeScript.LATIN,
+          Character.UnicodeScript.GREEK,
+          Character.UnicodeScript.CYRILLIC);
+
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
   private final UserRepositoryPort userRepository;
@@ -105,6 +123,83 @@ class IdentityServiceImpl implements IdentityService {
   @Transactional
   public User updatePreferences(String userId, Map<String, Object> preferences) {
     return mergeAndSavePreferences(userId, preferences);
+  }
+
+  @Override
+  public User correctName(String userId, String name) {
+    String accepted = acceptedName(name);
+    try {
+      return transactionTemplate.execute(status -> saveName(userId, accepted));
+    } catch (DataIntegrityViolationException ex) {
+      throw nameTaken(ex);
+    }
+  }
+
+  private User saveName(String userId, String name) {
+    User user = getUser(userId);
+    if (user.username().equals(name)) {
+      return user;
+    }
+    // The prefix is what protects the account: a service account does not rename itself out of it.
+    if (user.username().startsWith(OrganizationService.SERVICE_ACCOUNT_PREFIX)) {
+      throw new ServiceAccountProtectedException(
+          ServiceAccountProtectedException.ACCOUNT_PROTECTED,
+          "The service account of a product is not renamed");
+    }
+    userRepository.rename(userId, name);
+    return getUser(userId);
+  }
+
+  private static String acceptedName(String name) {
+    String trimmed = name == null ? "" : name.strip();
+    if (trimmed.isEmpty() || trimmed.length() > MAX_NAME_LENGTH) {
+      throw new InvalidRequestException("A name has 1 to " + MAX_NAME_LENGTH + " characters");
+    }
+    if (hidesOrReorders(trimmed)) {
+      throw new InvalidRequestException("A name has no control character");
+    }
+    if (trimmed.toLowerCase(Locale.ROOT).startsWith(OrganizationService.SERVICE_ACCOUNT_PREFIX)) {
+      throw new InvalidRequestException(
+          "A name does not start with " + OrganizationService.SERVICE_ACCOUNT_PREFIX);
+    }
+    return trimmed;
+  }
+
+  /**
+   * Whether the name holds a control character, or an invisible one (zero width, reading direction)
+   * that imitates another name. The two joiners are part of the spelling of Persian or Sinhala and
+   * of some emoji: they stay between two characters of such a script.
+   */
+  private static boolean hidesOrReorders(String name) {
+    int[] points = name.codePoints().toArray();
+    for (int i = 0; i < points.length; i++) {
+      boolean hidden =
+          Character.isISOControl(points[i]) || Character.getType(points[i]) == Character.FORMAT;
+      if (hidden && !joins(points, i)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean joins(int[] points, int i) {
+    return (points[i] == ZERO_WIDTH_NON_JOINER || points[i] == ZERO_WIDTH_JOINER)
+        && i > 0
+        && i < points.length - 1
+        && usesJoiners(points[i - 1])
+        && usesJoiners(points[i + 1]);
+  }
+
+  private static boolean usesJoiners(int c) {
+    return Character.getType(c) != Character.FORMAT
+        && !Character.isWhitespace(c)
+        && !Character.isDigit(c)
+        && !WITHOUT_JOINERS.contains(Character.UnicodeScript.of(c));
+  }
+
+  private static UserAlreadyExistsException nameTaken(DataIntegrityViolationException ex) {
+    logger.debug("Name correction refused: already taken", ex);
+    return new UserAlreadyExistsException("This name is already taken.");
   }
 
   /**

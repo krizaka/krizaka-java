@@ -1,14 +1,21 @@
 package com.krizaka.users.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.krizaka.test.container.AbstractContainerIntegrationTest;
+import com.krizaka.users.domain.exception.ServiceAccountProtectedException;
+import com.krizaka.users.domain.model.OrganizationActor;
 import com.krizaka.users.domain.model.User;
+import com.krizaka.users.domain.ports.inbound.ApiKeyService;
+import com.krizaka.users.domain.ports.inbound.OrganizationService;
 import com.krizaka.users.domain.ports.inbound.TokenService;
+import com.krizaka.users.domain.ports.outbound.UserRepositoryPort;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -18,9 +25,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The whole identity service, started the way it is deployed (its own {@code application.yml}, the
@@ -39,6 +52,7 @@ import org.springframework.test.context.DynamicPropertySource;
       "krizaka.users.crypto.key=test-crypto-key-0123456789abcdef!",
       "krizaka.users.crypto.salt=0123456789abcdef",
       "management.tracing.enabled=false",
+      "AUTH_PASSWORD_BREACH_CHECK=false",
       "krizaka.users.jwt.secret=it-identity-jwt-secret-256bit-0123456789",
       "krizaka.users.vault.key=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
       "spring.security.oauth2.client.registration.github.client-id=gh-test-id",
@@ -51,6 +65,11 @@ class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
   @LocalServerPort int port;
   @Autowired JdbcTemplate jdbc;
   @Autowired TokenService tokens;
+  @Autowired UserRepositoryPort users;
+  @Autowired PasswordEncoder passwords;
+  @Autowired PlatformTransactionManager transactions;
+  @Autowired ApiKeyService apiKeys;
+  @Autowired OrganizationService organizations;
 
   @DynamicPropertySource
   static void connection(DynamicPropertyRegistry registry) {
@@ -80,6 +99,9 @@ class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
       }
       statement.execute(
           "INSERT INTO rate_limit_tiers (id, capacity, refill_tokens, refill_seconds) VALUES ('free', 10, 10, 60) ON CONFLICT DO NOTHING");
+      for (String later : List.of("V6__login_lockout.sql", "V10__account_settings.sql")) {
+        ScriptUtils.executeSqlScript(connection, new ClassPathResource("/db/migration/" + later));
+      }
     }
   }
 
@@ -242,5 +264,106 @@ class IdentityServiceContextIT extends AbstractContainerIntegrationTest {
     // proxies and browser history, a header does not.
     assertThat(call("GET", "/api/v1/profile?access_token=" + token, null, null).statusCode())
         .isEqualTo(401);
+  }
+
+  @Test
+  void aPersonRunsTheirOwnAccountThroughARealSignIn() throws Exception {
+    UUID person = account("own-account", false);
+    account("name-taken", false);
+    String password = "a long enough phrase " + person;
+    jdbc.update(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        passwords.encode(password),
+        person.toString());
+    var signIn =
+        call(
+            "POST",
+            "/api/v1/auth/login",
+            null,
+            "{\"email\":\"own-account@example.test\",\"password\":\"" + password + "\"}");
+    assertThat(signIn.statusCode()).isEqualTo(200);
+    Matcher issued = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(signIn.body());
+    assertThat(issued.find()).isTrue();
+    String session = issued.group(1);
+
+    assertThat(
+            call("PATCH", "/api/v1/profile", session, "{\"username\":\"Own Name\"}").statusCode())
+        .isEqualTo(200);
+    assertThat(call("GET", "/api/v1/profile", session, null).body()).contains("Own Name");
+    assertThat(
+            call("PATCH", "/api/v1/profile", session, "{\"username\":\"name-taken\"}").statusCode())
+        .isEqualTo(409);
+    assertThat(call("GET", "/api/v1/profile/export", session, null).body())
+        .contains("krizaka-identity-export/1", "own-account@example.test")
+        .doesNotContainIgnoringCase("password");
+
+    String confirm = "{\"confirmEmail\":\"own-account@example.test\"}";
+    // What the edge gets for an API key: a valid session, and nobody signed in.
+    var exchanged = call("DELETE", "/api/v1/profile", token(person, "own-account", false), confirm);
+    assertThat(exchanged.statusCode()).isEqualTo(409);
+    assertThat(exchanged.body()).contains("SIGN_IN_AGAIN");
+    assertThat(call("DELETE", "/api/v1/profile", session, confirm).statusCode()).isEqualTo(204);
+    assertThat(call("GET", "/api/v1/profile", session, null).statusCode()).isEqualTo(401);
+  }
+
+  @Test
+  void aProductsLastKeyStaysAndEachRefusalLeavesItsLine() {
+    String product = account("svc_it-product", false).toString();
+    String key = "last-key-" + product;
+    String organization = "org-" + product;
+    jdbc.update(
+        "INSERT INTO api_keys (id, user_id, name, key_prefix, key_hash) VALUES (?, ?, 'k', 'oz_live_abcd', ?)",
+        key,
+        product,
+        "hash-" + product);
+    jdbc.update(
+        "INSERT INTO organizations (id, slug, name) VALUES (?, 'it-product', 'Product')",
+        organization);
+    jdbc.update(
+        "INSERT INTO organization_members (organization_id, user_id, role) VALUES (?, ?, 'SERVICE')",
+        organization,
+        product);
+    var platform = new OrganizationActor(account("keys-boss", true).toString(), true);
+
+    assertThatThrownBy(() -> apiKeys.revoke(product, key))
+        .isInstanceOf(ServiceAccountProtectedException.class);
+    assertThatThrownBy(() -> organizations.revokeServiceKey(platform, organization, key))
+        .isInstanceOf(ServiceAccountProtectedException.class);
+
+    assertThat(
+            jdbc.queryForList(
+                "SELECT actor_id FROM admin_audit WHERE action = 'service_account.key_revoked'"
+                    + " AND outcome = 'refused' AND target_id = ? ORDER BY id",
+                String.class,
+                product))
+        .containsExactly(product, platform.userId());
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM api_keys WHERE id = ?", Long.class, key))
+        .isEqualTo(1);
+  }
+
+  @Test
+  void aNameChangeNeverUndoesASuspensionMadeMeanwhile() {
+    String person = account("renamed-meanwhile", false).toString();
+    var elsewhere = new TransactionTemplate(transactions);
+    elsewhere.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+    new TransactionTemplate(transactions)
+        .executeWithoutResult(
+            status -> {
+              assertThat(users.findById(person).orElseThrow().enabled()).isTrue();
+              elsewhere.executeWithoutResult(
+                  other ->
+                      jdbc.update(
+                          "UPDATE users SET enabled = false, password_hash = 'new' WHERE id = ?",
+                          person));
+              users.rename(person, "another-name");
+            });
+
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT username || '|' || enabled || '|' || password_hash FROM users WHERE id = ?",
+                String.class,
+                person))
+        .isEqualTo("another-name|false|new");
   }
 }

@@ -31,7 +31,10 @@ class TokenServiceImplTest {
       new SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
 
   private final TokenServiceImpl service =
-      new TokenServiceImpl(new NimbusJwtEncoder(new ImmutableSecret<>(key)), properties);
+      new TokenServiceImpl(
+          new NimbusJwtEncoder(new ImmutableSecret<>(key)),
+          NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build(),
+          properties);
 
   @Test
   @DisplayName("Issues an HS256 JWT carrying sub, roles, tier, username and email claims")
@@ -96,7 +99,9 @@ class TokenServiceImplTest {
     var props = new JwtProperties(SECRET, "https://id.test", Duration.ofMinutes(30), signing);
     var config = new com.krizaka.users.infrastructure.config.JwtConfig();
     var keys = config.issuerKeys(props);
-    var svc = new TokenServiceImpl(config.identityJwtEncoder(props, keys), props);
+    var svc =
+        new TokenServiceImpl(
+            config.identityJwtEncoder(props, keys), config.identityJwtDecoder(props, keys), props);
 
     String token =
         svc.issue(
@@ -117,7 +122,11 @@ class TokenServiceImplTest {
             "krizaka-users",
             Duration.ofMinutes(30),
             new JwtProperties.Signing("", "", "", Map.of()));
-    var svc = new TokenServiceImpl(new NimbusJwtEncoder(new ImmutableSecret<>(key)), props);
+    var svc =
+        new TokenServiceImpl(
+            new NimbusJwtEncoder(new ImmutableSecret<>(key)),
+            NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build(),
+            props);
 
     String token =
         svc.issue(

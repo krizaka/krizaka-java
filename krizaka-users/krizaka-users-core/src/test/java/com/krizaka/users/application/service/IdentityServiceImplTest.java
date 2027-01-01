@@ -66,7 +66,7 @@ class IdentityServiceImplTest {
   @Mock private com.krizaka.users.domain.ports.inbound.PasswordPolicyService passwordPolicy;
 
   @BeforeEach
-  void setUp() {
+  void createService() {
     org.mockito.Mockito.lenient()
         .when(passwordPolicy.accept(org.mockito.ArgumentMatchers.anyString()))
         .thenAnswer(inv -> inv.getArgument(0));
@@ -521,5 +521,92 @@ class IdentityServiceImplTest {
     String result = service.loadInterceptionSchema("onboarding");
 
     assertEquals("schema-content", result);
+  }
+
+  @Test
+  void correctName_changesTheNameAloneAndTrimsIt() {
+    User user = stubUser();
+    when(userRepository.findById(USER_ID.toString())).thenReturn(Optional.of(user));
+
+    service.correctName(USER_ID.toString(), "  Zoé Léger ");
+
+    verify(userRepository).rename(USER_ID.toString(), "Zoé Léger");
+    // A whole save would write back what it read: a suspension or a new password made meanwhile.
+    verify(userRepository, never()).save(any());
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.NullSource
+  @org.junit.jupiter.params.provider.ValueSource(
+      strings = {
+        "",
+        "   ",
+        "a\nb",
+        "a\u202Eb",
+        "a\u2066b",
+        "a\u200Bb",
+        "a\u200Db",
+        "a\u200Cb",
+        "\u0639\u200C",
+        "\u200D\u0DC1",
+        "svc_mine",
+        "SVC_x"
+      })
+  void correctName_refusesWhatIsNotAName(String name) {
+    String id = USER_ID.toString();
+    assertThrows(InvalidRequestException.class, () -> service.correctName(id, name));
+    verifyNoInteractions(userRepository);
+  }
+
+  /** Persian « Ali-Reza », Sinhala « Sri » and an emoji are spelled with an invisible joiner. */
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(
+      strings = {
+        "\u0639\u0644\u06CC\u200C\u0631\u0636\u0627",
+        "\u0DC1\u0DCA\u200D\u0DBB\u0DD3",
+        "\uD83D\uDC69\u200D\uD83D\uDCBB"
+      })
+  void correctName_keepsTheJoinersARealNameNeeds(String name) {
+    when(userRepository.findById(USER_ID.toString())).thenReturn(Optional.of(stubUser()));
+
+    service.correctName(USER_ID.toString(), name);
+
+    verify(userRepository).rename(USER_ID.toString(), name);
+  }
+
+  @Test
+  void correctName_holdsTheWidthOfTheColumn() {
+    String id = USER_ID.toString();
+    String tooLong = "x".repeat(101);
+    assertThrows(InvalidRequestException.class, () -> service.correctName(id, tooLong));
+
+    when(userRepository.findById(id)).thenReturn(Optional.of(stubUser()));
+    service.correctName(id, "x".repeat(100));
+    verify(userRepository).rename(id, "x".repeat(100));
+  }
+
+  @Test
+  void correctName_saysWhenAnotherAccountHasIt() {
+    String id = USER_ID.toString();
+    when(userRepository.findById(id)).thenReturn(Optional.of(stubUser()));
+    doThrow(new DataIntegrityViolationException("username"))
+        .when(userRepository)
+        .rename(id, "taken");
+    assertThrows(
+        com.krizaka.users.domain.exception.UserAlreadyExistsException.class,
+        () -> service.correctName(id, "taken"));
+  }
+
+  @Test
+  void correctName_neverRenamesAServiceAccount() {
+    String id = USER_ID.toString();
+    when(userRepository.findById(id))
+        .thenReturn(
+            Optional.of(
+                new User(USER_ID, "svc_folioviv", EMAIL, true, java.util.Set.of(), Map.of())));
+    assertThrows(
+        com.krizaka.users.domain.exception.ServiceAccountProtectedException.class,
+        () -> service.correctName(id, "free"));
+    verify(userRepository, never()).rename(any(), any());
   }
 }

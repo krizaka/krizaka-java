@@ -70,6 +70,11 @@ class UserRepositoryAdapter implements UserRepositoryPort {
   }
 
   @Override
+  public void rename(String userId, String username) {
+    provider.rename(userId, username);
+  }
+
+  @Override
   public User create(User user, String passwordHash) {
     UserDto dto = UserMapper.toDto(user, passwordHash);
     UserDto saved = provider.create(dto, passwordHash);

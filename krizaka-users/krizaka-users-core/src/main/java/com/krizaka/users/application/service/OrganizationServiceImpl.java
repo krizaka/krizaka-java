@@ -4,6 +4,7 @@ import com.krizaka.users.domain.exception.InvalidRequestException;
 import com.krizaka.users.domain.exception.OrganizationAccessDeniedException;
 import com.krizaka.users.domain.exception.OrganizationConflictException;
 import com.krizaka.users.domain.exception.OrganizationNotFoundException;
+import com.krizaka.users.domain.exception.ServiceAccountProtectedException;
 import com.krizaka.users.domain.exception.UserNotFoundException;
 import com.krizaka.users.domain.model.ApiKey;
 import com.krizaka.users.domain.model.Organization;
@@ -185,7 +186,7 @@ class OrganizationServiceImpl implements OrganizationService {
   }
 
   @Override
-  @Transactional
+  @Transactional(noRollbackFor = ServiceAccountProtectedException.class)
   public boolean revokeServiceKey(OrganizationActor actor, String organizationId, String keyId) {
     Objects.requireNonNull(keyId, "keyId must not be null");
     organization(organizationId);

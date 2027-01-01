@@ -19,7 +19,7 @@ public class AdminActionRefusedException extends RuntimeException {
 
   /**
    * A stable code the console translates: {@code SELF}, {@code LAST_ADMIN}, {@code
-   * CONFIRM_MISMATCH}.
+   * CONFIRM_MISMATCH}, {@code SIGN_IN_AGAIN}.
    */
   public String code() {
     return code;

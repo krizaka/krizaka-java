@@ -522,4 +522,68 @@ class IdentityServiceImplTest {
 
     assertEquals("schema-content", result);
   }
+
+  @Test
+  void correctName_changesTheNameAloneAndTrimsIt() {
+    User user = stubUser();
+    when(userRepository.findById(USER_ID.toString())).thenReturn(Optional.of(user));
+    when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    User renamed = service.correctName(USER_ID.toString(), "  Zoé Léger ");
+
+    assertEquals(
+        new User(
+            user.id(),
+            "Zoé Léger",
+            user.email(),
+            user.enabled(),
+            user.authorities(),
+            user.preferences(),
+            user.activeInterceptions(),
+            user.rateLimitTier()),
+        renamed);
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.NullSource
+  @org.junit.jupiter.params.provider.ValueSource(strings = {"", "   ", "a\nb", "svc_mine", "SVC_x"})
+  void correctName_refusesWhatIsNotAName(String name) {
+    String id = USER_ID.toString();
+    assertThrows(InvalidRequestException.class, () -> service.correctName(id, name));
+    verifyNoInteractions(userRepository);
+  }
+
+  @Test
+  void correctName_holdsTheWidthOfTheColumn() {
+    String id = USER_ID.toString();
+    String tooLong = "x".repeat(101);
+    assertThrows(InvalidRequestException.class, () -> service.correctName(id, tooLong));
+
+    when(userRepository.findById(id)).thenReturn(Optional.of(stubUser()));
+    when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    assertEquals(100, service.correctName(id, "x".repeat(100)).username().length());
+  }
+
+  @Test
+  void correctName_saysWhenAnotherAccountHasIt() {
+    String id = USER_ID.toString();
+    when(userRepository.findById(id)).thenReturn(Optional.of(stubUser()));
+    when(userRepository.save(any())).thenThrow(new DataIntegrityViolationException("username"));
+    assertThrows(
+        com.krizaka.users.domain.exception.UserAlreadyExistsException.class,
+        () -> service.correctName(id, "taken"));
+  }
+
+  @Test
+  void correctName_neverRenamesAServiceAccount() {
+    String id = USER_ID.toString();
+    when(userRepository.findById(id))
+        .thenReturn(
+            Optional.of(
+                new User(USER_ID, "svc_folioviv", EMAIL, true, java.util.Set.of(), Map.of())));
+    assertThrows(
+        com.krizaka.users.domain.exception.ServiceAccountProtectedException.class,
+        () -> service.correctName(id, "free"));
+    verify(userRepository, never()).save(any());
+  }
 }

@@ -17,7 +17,10 @@ public interface AdminUserPersistenceProvider {
 
   Optional<AdminUserRow> find(String id);
 
-  /** Enabled accounts holding {@code ROLE_ADMIN}. */
+  /**
+   * Enabled accounts holding {@code ROLE_ADMIN}, locked until the end of the transaction: what is
+   * decided on the count stays true.
+   */
   long countEnabledAdmins();
 
   void setEnabled(String id, boolean enabled);
@@ -27,7 +30,7 @@ public interface AdminUserPersistenceProvider {
 
   /**
    * Deletes the account; the identity context's tables cascade (authorities, tokens, profile,
-   * keys).
+   * keys), and the password resets asked for its e-mail go with it.
    */
   void delete(String id);
 
@@ -54,4 +57,9 @@ public interface AdminUserPersistenceProvider {
 
   /** Removes the person from the lines they acted in: the label becomes {@code deleted account}. */
   void anonymiseAudit(String actorId);
+
+  /** How old a sign-in may be, in minutes, for an action that asks for a recent one. */
+  int recentSignInMaxAgeMinutes();
+
+  void saveRecentSignInMaxAgeMinutes(int minutes, String updatedBy);
 }

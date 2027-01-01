@@ -66,6 +66,21 @@ public interface IdentityService {
   User updatePreferences(String userId, Map<String, Object> preferences);
 
   /**
+   * Corrects the name a person is shown under. Session tokens already issued keep the old one until
+   * the next sign-in.
+   *
+   * @param userId The user UUID string.
+   * @param name The new name, 1 to 100 characters once trimmed, without control characters.
+   * @return Fully resolved updated {@link User} record.
+   * @throws com.krizaka.users.domain.exception.InvalidRequestException when it is out of bounds
+   * @throws com.krizaka.users.domain.exception.UserAlreadyExistsException when another account has
+   *     it
+   * @throws com.krizaka.users.domain.exception.ServiceAccountProtectedException for a product's
+   *     service account
+   */
+  User correctName(String userId, String name);
+
+  /**
    * Resolves an active interception by merging replies and deleting the block row.
    *
    * @param userId The user ID.

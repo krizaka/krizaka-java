@@ -154,6 +154,7 @@ com.krizaka.users.domain.model.UserProfile
 com.krizaka.users.domain.model.UserRegisteredEvent
 com.krizaka.users.domain.model.UserSecurityInfo
 com.krizaka.users.domain.model.VerificationToken
+com.krizaka.users.domain.model.signin.RecentSignInPolicy
 com.krizaka.users.domain.port.UserDirectoryClient
 com.krizaka.users.domain.ports.inbound.AdminUserService
 com.krizaka.users.domain.ports.inbound.ApiKeyService

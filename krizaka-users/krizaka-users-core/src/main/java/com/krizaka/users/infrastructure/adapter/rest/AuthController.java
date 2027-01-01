@@ -77,7 +77,7 @@ class AuthController {
       logger.debug("User with email {} authenticated successfully", loginRequest.email());
       return ResponseEntity.ok(
           new AuthResponse(
-              tokenService.issue(user),
+              tokenService.issueAtSignIn(user),
               user.username(),
               user.email(),
               List.copyOf(user.authorities()),
@@ -108,7 +108,7 @@ class AuthController {
           "OAuth2 user reconciled successfully: provider={}, id={}", req.provider(), user.id());
       return ResponseEntity.ok(
           new AuthResponse(
-              tokenService.issue(user),
+              tokenService.issueAtSignIn(user),
               user.username(),
               user.email(),
               List.copyOf(user.authorities()),
@@ -144,7 +144,7 @@ class AuthController {
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(
             new AuthResponse(
-                tokenService.issue(created),
+                tokenService.issueAtSignIn(created),
                 created.username(),
                 created.email(),
                 List.copyOf(created.authorities()),

@@ -2,9 +2,11 @@ package com.krizaka.users.infrastructure.adapter.persistence;
 
 import com.krizaka.users.domain.model.AdminAuditEntry;
 import com.krizaka.users.domain.model.AdminUserView;
+import com.krizaka.users.domain.model.signin.RecentSignInPolicy;
 import com.krizaka.users.domain.ports.outbound.AdminUserRepositoryPort;
 import com.krizaka.users.persistence.domain.model.AdminUserRow;
 import com.krizaka.users.persistence.domain.ports.AdminUserPersistenceProvider;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -108,5 +110,15 @@ class AdminUserRepositoryAdapter implements AdminUserRepositoryPort {
   @Override
   public void anonymiseAudit(String actorId) {
     provider.anonymiseAudit(actorId);
+  }
+
+  @Override
+  public RecentSignInPolicy recentSignInPolicy() {
+    return new RecentSignInPolicy(Duration.ofMinutes(provider.recentSignInMaxAgeMinutes()));
+  }
+
+  @Override
+  public void saveRecentSignInPolicy(RecentSignInPolicy policy, String updatedBy) {
+    provider.saveRecentSignInMaxAgeMinutes(Math.toIntExact(policy.maxAge().toMinutes()), updatedBy);
   }
 }

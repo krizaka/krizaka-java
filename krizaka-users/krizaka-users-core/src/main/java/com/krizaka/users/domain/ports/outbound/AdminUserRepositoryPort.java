@@ -2,6 +2,7 @@ package com.krizaka.users.domain.ports.outbound;
 
 import com.krizaka.users.domain.model.AdminAuditEntry;
 import com.krizaka.users.domain.model.AdminUserView;
+import com.krizaka.users.domain.model.signin.RecentSignInPolicy;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +15,7 @@ public interface AdminUserRepositoryPort {
 
   Optional<AdminUserView> find(String id);
 
+  /** Locks them until the end of the transaction, so a decision on the count stays true. */
   long countEnabledAdmins();
 
   void setEnabled(String id, boolean enabled);
@@ -40,4 +42,8 @@ public interface AdminUserRepositoryPort {
   List<AdminAuditEntry> recentAudit(String targetId, int limit);
 
   void anonymiseAudit(String actorId);
+
+  RecentSignInPolicy recentSignInPolicy();
+
+  void saveRecentSignInPolicy(RecentSignInPolicy policy, String updatedBy);
 }

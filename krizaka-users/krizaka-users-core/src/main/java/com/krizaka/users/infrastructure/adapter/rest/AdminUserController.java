@@ -6,9 +6,11 @@ import com.krizaka.users.domain.model.AdminUserPage;
 import com.krizaka.users.domain.model.AdminUserView;
 import com.krizaka.users.domain.model.RateLimitInfo;
 import com.krizaka.users.domain.model.User;
+import com.krizaka.users.domain.model.signin.RecentSignInPolicy;
 import com.krizaka.users.domain.ports.inbound.AdminUserService;
 import com.krizaka.users.infrastructure.adapter.rest.dto.AdminEraseRequest;
 import com.krizaka.users.infrastructure.adapter.rest.dto.AdminRoleRequest;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -99,6 +101,28 @@ public class AdminUserController {
       @AuthenticationPrincipal User admin) {
     service.erase(actor(admin), id, request.confirmEmail());
     return ResponseEntity.noContent().build();
+  }
+
+  /** How old a sign-in may be, in minutes, for a person to erase their own account. */
+  public record RecentSignInBody(int maxAgeMinutes) {
+
+    static RecentSignInBody of(RecentSignInPolicy policy) {
+      return new RecentSignInBody(Math.toIntExact(policy.maxAge().toMinutes()));
+    }
+  }
+
+  @GetMapping("/recent-sign-in")
+  public ResponseEntity<RecentSignInBody> recentSignIn() {
+    return ResponseEntity.ok(RecentSignInBody.of(service.recentSignInPolicy()));
+  }
+
+  /** Sets the age, audited; 400 outside 1 to 60 minutes. */
+  @PutMapping("/recent-sign-in")
+  public ResponseEntity<RecentSignInBody> setRecentSignIn(
+      @RequestBody RecentSignInBody body, @AuthenticationPrincipal User admin) {
+    var policy = new RecentSignInPolicy(Duration.ofMinutes(body.maxAgeMinutes()));
+    return ResponseEntity.ok(
+        RecentSignInBody.of(service.updateRecentSignInPolicy(actor(admin), policy)));
   }
 
   /** What the console edits: {@code dailyRequests} null clears the quota (the edge's default). */

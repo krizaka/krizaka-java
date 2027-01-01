@@ -45,7 +45,7 @@ class AuthControllerTest {
   @BeforeEach
   void setUp() {
     org.mockito.Mockito.lenient()
-        .when(tokenService.issue(org.mockito.ArgumentMatchers.any()))
+        .when(tokenService.issueAtSignIn(org.mockito.ArgumentMatchers.any()))
         .thenReturn("issued-jwt");
     controller =
         new AuthController(

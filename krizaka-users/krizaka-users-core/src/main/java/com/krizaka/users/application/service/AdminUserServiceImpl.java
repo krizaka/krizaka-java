@@ -9,11 +9,13 @@ import com.krizaka.users.domain.model.AdminAuditEntry;
 import com.krizaka.users.domain.model.AdminUserPage;
 import com.krizaka.users.domain.model.AdminUserView;
 import com.krizaka.users.domain.model.RateLimitInfo;
+import com.krizaka.users.domain.model.signin.RecentSignInPolicy;
 import com.krizaka.users.domain.ports.inbound.AdminUserService;
 import com.krizaka.users.domain.ports.inbound.OrganizationService;
 import com.krizaka.users.domain.ports.outbound.AdminUserRepositoryPort;
 import com.krizaka.users.persistence.domain.model.RateLimitDto;
 import com.krizaka.users.persistence.domain.ports.RateLimitPersistenceProvider;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,14 +34,27 @@ class AdminUserServiceImpl implements AdminUserService {
 
   private static final int MAX_PAGE_SIZE = 100;
   private static final int MAX_AUDIT = 500;
+  private static final String EXPORTED = "admin.account_exported";
+  private static final String DELETED = "admin.account_deleted";
+
+  /** What the trail calls a person who is gone ({@code anonymiseAudit} writes the same words). */
+  private static final String DELETED_ACCOUNT = "deleted account";
 
   private final AdminUserRepositoryPort repository;
   private final RateLimitPersistenceProvider rateLimits;
+  private final Clock clock;
 
+  @Autowired
   AdminUserServiceImpl(
       AdminUserRepositoryPort repository, RateLimitPersistenceProvider rateLimits) {
+    this(repository, rateLimits, Clock.systemUTC());
+  }
+
+  AdminUserServiceImpl(
+      AdminUserRepositoryPort repository, RateLimitPersistenceProvider rateLimits, Clock clock) {
     this.repository = Objects.requireNonNull(repository, "AdminUserRepositoryPort");
     this.rateLimits = Objects.requireNonNull(rateLimits, "RateLimitPersistenceProvider");
+    this.clock = clock;
   }
 
   @Override
@@ -96,7 +112,7 @@ class AdminUserServiceImpl implements AdminUserService {
   private Map<String, Object> doExport(AdminActor actor, String id) {
     AdminUserView user = get(id);
     List<AdminAuditEntry> trail = repository.recentAudit(id, MAX_AUDIT);
-    repository.appendAudit(actor.id(), actor.label(), "admin.account_exported", id, null);
+    repository.appendAudit(actor.id(), actor.label(), EXPORTED, id, null);
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("format", "krizaka-identity-export/1");
     out.put("exportedAt", Instant.now().toString());
@@ -113,9 +129,9 @@ class AdminUserServiceImpl implements AdminUserService {
     return out;
   }
 
-  private void doErase(AdminActor actor, String id, String confirmEmail) {
-    AdminUserView user = get(id);
-    refuseSelf(actor, id);
+  /** The one erasure, whoever asks for it: {@code author} signs the line that stays. */
+  private void doErase(AdminActor author, AdminUserView user, String confirmEmail) {
+    String id = user.id();
     // A product's service account holds the key it calls Sovkora with; erasing it (and, by cascade,
     // its keys) is not an admin action (krizaka-internal#3214). No override exists: nobody needs
     // one.
@@ -135,7 +151,7 @@ class AdminUserServiceImpl implements AdminUserService {
     }
     repository.anonymiseAudit(id);
     repository.delete(id);
-    repository.appendAudit(actor.id(), actor.label(), "admin.account_deleted", id, null);
+    repository.appendAudit(author.id(), author.label(), DELETED, id, null);
   }
 
   @Override
@@ -155,19 +171,90 @@ class AdminUserServiceImpl implements AdminUserService {
 
   @Override
   public Map<String, Object> export(AdminActor actor, String id) {
-    return audited(actor, "admin.account_exported", id, () -> doExport(actor, id));
+    return audited(actor, EXPORTED, id, () -> doExport(actor, id));
   }
 
   @Override
   public void erase(AdminActor actor, String id, String confirmEmail) {
     audited(
         actor,
-        "admin.account_deleted",
+        DELETED,
         id,
         () -> {
-          doErase(actor, id, confirmEmail);
+          AdminUserView user = get(id);
+          refuseSelf(actor, id);
+          doErase(actor, user, confirmEmail);
           return null;
         });
+  }
+
+  @Override
+  public Map<String, Object> exportOwn(AdminActor person) {
+    return audited(
+        person,
+        EXPORTED,
+        person.id(),
+        () -> {
+          Map<String, Object> out = doExport(person, person.id());
+          out.put(
+              "audit",
+              repository.recentAudit(person.id(), MAX_AUDIT).stream()
+                  .map(line -> withoutOthers(line, person))
+                  .toList());
+          return out;
+        });
+  }
+
+  /** An administrator's e-mail is their own personal data, not the exported person's. */
+  private static AdminAuditEntry withoutOthers(AdminAuditEntry line, AdminActor person) {
+    if (person.label().equalsIgnoreCase(line.actor())) {
+      return line;
+    }
+    return new AdminAuditEntry(
+        line.id(),
+        line.at(),
+        "administrator",
+        line.action(),
+        line.targetId(),
+        line.detail(),
+        line.requestId(),
+        line.outcome());
+  }
+
+  @Override
+  public void eraseOwn(AdminActor person, String confirmEmail, Instant signedInAt) {
+    audited(
+        person,
+        DELETED,
+        person.id(),
+        () -> {
+          AdminUserView user = get(person.id());
+          if (!repository.recentSignInPolicy().accepts(signedInAt, clock.instant())) {
+            throw new AdminActionRefusedException(
+                "SIGN_IN_AGAIN", "Sign in again to erase your account");
+          }
+          doErase(new AdminActor(person.id(), DELETED_ACCOUNT), user, confirmEmail);
+          return null;
+        });
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public RecentSignInPolicy recentSignInPolicy() {
+    return repository.recentSignInPolicy();
+  }
+
+  @Override
+  public RecentSignInPolicy updateRecentSignInPolicy(AdminActor actor, RecentSignInPolicy policy) {
+    RecentSignInPolicy old = repository.recentSignInPolicy();
+    repository.saveRecentSignInPolicy(policy, actor.label());
+    repository.appendAudit(
+        actor.id(),
+        actor.label(),
+        "identity.recent_sign_in_changed",
+        "recent-sign-in",
+        "from=" + old.maxAge() + " to=" + policy.maxAge());
+    return policy;
   }
 
   /**

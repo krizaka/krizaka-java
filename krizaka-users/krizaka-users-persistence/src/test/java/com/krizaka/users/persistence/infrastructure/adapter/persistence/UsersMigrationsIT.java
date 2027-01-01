@@ -55,8 +55,8 @@ class UsersMigrationsIT extends AbstractContainerIntegrationTest {
     }
 
     assertThat(flyway().migrate().migrationsExecuted)
-        .as("first run on an empty database: V1, then V2-V9 (idempotent, no-ops on V1)")
-        .isEqualTo(9);
+        .as("first run on an empty database: V1, then V2-V10 (idempotent, no-ops on V1)")
+        .isEqualTo(10);
     assertThat(flyway().migrate().migrationsExecuted).as("second run").isZero();
     flyway().validate();
 
@@ -69,8 +69,9 @@ class UsersMigrationsIT extends AbstractContainerIntegrationTest {
                   statement,
                   "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'"
                       + " AND table_name <> 'flyway_schema_history'"))
-          .as("the context's tables: V1's 14, the 3 of V5-V6 and V8's credential_grants")
-          .isEqualTo(18);
+          .as(
+              "the context's tables: V1's 14, the 3 of V5-V6, V8's credential_grants, V10's account_settings")
+          .isEqualTo(19);
       assertThat(count(statement, "SELECT count(*) FROM rate_limits WHERE is_default"))
           .as("the reference catalogue")
           .isEqualTo(1);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { homeOf, marked, plain } from "../lib/family.ts";
+import { org } from "@krizaka/org";
 import { REPOSITORY_URL } from "../lib/site.ts";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -27,10 +27,10 @@ test("every page names the share image of its language, and the sitemap is dated
 });
 
 test("llms.txt points back to the company, to Krizaka UI and to the source", () => {
-  const homes = [...marked, ...plain].map(homeOf);
+  const homes = org.family.map((member) => member.url);
   for (const url of ["https://www.krizaka.com", "https://ui.krizaka.com"]) assert.ok(homes.includes(url), url);
   assert.equal(REPOSITORY_URL, "https://github.com/krizaka/krizaka-java");
-  assert.match(read("scripts/postbuild.mjs"), /\[\.\.\.marked, \.\.\.unmarked\]\.map[^\n]*\(\$\{REPOSITORY_URL\}\)/);
+  assert.match(read("scripts/postbuild.mjs"), /footerFamily\(org\.family[^\n]*\(\$\{REPOSITORY_URL\}\)/);
 });
 
 /* The built files are read by built/crawl.test.mjs. */

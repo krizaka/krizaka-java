@@ -1,50 +1,35 @@
 import { org } from "@krizaka/org";
-import { SiteFooter, SiteFooterLink } from "@krizaka/ui/site-footer";
+import { ProductLogo } from "@krizaka/ui";
+import { SiteFooter } from "@krizaka/ui/site-footer";
+import { siteFooterConfig } from "@krizaka/ui/site-footer/config";
+import { familyLabels } from "@krizaka/ui/sites";
 import { format, getDictionary, localizedPath, type Locale } from "@/lib/i18n";
 import { LICENSE, LICENSE_URL, RELEASES_URL, REPOSITORY_URL } from "@/lib/site";
 import { publishedBom } from "@/lib/versions";
-import FamilyStrip from "./FamilyStrip";
 
-/** The footer of the boards, three rows on a desktop: the family, this site's own links, the legal line of @krizaka/org with the BOM
-    Maven's public registry lists. `wide`: on the documentation's width. */
+/** The footer every Krizaka site shares: the family, this site's own links, the legal line of @krizaka/org with the BOM Maven's public
+    registry lists. `wide`: on the documentation's width. */
 export default function SiteFoot({ locale, wide = false }: Readonly<{ locale: Locale; wide?: boolean }>) {
   const words = getDictionary(locale).footer;
-  const own = [
-    { label: words.source, href: REPOSITORY_URL },
-    { label: format(words.license, { license: LICENSE }), href: LICENSE_URL },
-    { label: words.changelog, href: localizedPath(locale, "/changelog") },
-  ];
   return (
     <SiteFooter
       current="java"
       variant={wide ? "docs" : "site"}
       version={publishedBom().version}
-      className="kz-site-foot"
-      config={{
-        label: words.aria,
-        columns: [],
-        legal: {
-          legalName: org.company.legalName,
-          city: org.company.city,
-          showVersion: true,
-          versionHref: RELEASES_URL,
-          links: org.footer.legal.map((link) => ({ label: link.label[locale], href: link.url[locale], external: true })),
+      labels={familyLabels[locale]}
+      config={siteFooterConfig(org, {
+        labels: familyLabels[locale],
+        mark: ProductLogo,
+        version: { href: RELEASES_URL },
+        links: {
+          label: words.own,
+          items: [
+            { label: words.source, href: REPOSITORY_URL, external: true },
+            { label: format(words.license, { license: LICENSE }), href: LICENSE_URL, external: true },
+            { label: words.changelog, href: localizedPath(locale, "/changelog") },
+          ],
         },
-        social: org.links.social.map((account) => ({ id: account.id, label: account.label, href: account.url })),
-      }}
-    >
-      <FamilyStrip words={words} />
-      <nav aria-label={words.own} className="col-span-full min-w-0">
-        <ul className="m-0 -mx-2 flex list-none flex-wrap gap-x-2 gap-y-0 p-0">
-          {own.map((link) => (
-            <li key={link.href}>
-              <SiteFooterLink href={link.href} className="inline-flex min-h-11 min-w-11 items-center px-2">
-                {link.label}
-              </SiteFooterLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </SiteFooter>
+      })}
+    />
   );
 }

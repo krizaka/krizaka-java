@@ -5,7 +5,9 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format } from "@krizaka/i18n";
-import { homeOf, marked, plain as unmarked } from "../lib/family.ts";
+import { org } from "@krizaka/org";
+import { footerFamily } from "@krizaka/ui/site-footer/config";
+import { familyLabels } from "@krizaka/ui/sites";
 import { DEFAULT_LOCALE, localizedPath } from "../lib/locale.ts";
 import { LICENSE, REPOSITORY_URL, SITE_URL } from "../lib/site.ts";
 
@@ -51,7 +53,7 @@ const pages = [
   { title: changelog.metaTitle, url: addressOf("/changelog"), description: changelog.metaDescription },
 ];
 /* The family by name and public address, and nothing more: no page of this site describes a product. */
-const family = `## The Krizaka family\n\n${[...marked, ...unmarked].map((member) => `- [${member.name}](${homeOf(member)})`).join("\n")}\n\n## Source\n\n- [Repository](${REPOSITORY_URL})\n- [Sitemap](${SITE_URL}/sitemap.xml)\n`;
+const family = `## The Krizaka family\n\n${footerFamily(org.family, familyLabels.en).members.map((member) => `- [${member.name}](${member.href})`).join("\n")}\n\n## Source\n\n- [Repository](${REPOSITORY_URL})\n- [Sitemap](${SITE_URL}/sitemap.xml)\n`;
 writeFileSync(join(out, "llms.txt"), `${head}\n## Pages\n\n${pages.map((p) => `- [${p.title}](${p.url}): ${p.description}`).join("\n")}\n\n${family}`);
 writeFileSync(join(out, "llms-full.txt"), `${head}\n${guides.map((p) => `\n---\n\n# ${p.title}\n\nURL: ${p.url}\n\n${p.text}`).join("\n")}\n\n---\n\n${family}`);
 console.log(`postbuild: llms.txt (${pages.length} pages), llms-full.txt (${guides.length} guides)`);

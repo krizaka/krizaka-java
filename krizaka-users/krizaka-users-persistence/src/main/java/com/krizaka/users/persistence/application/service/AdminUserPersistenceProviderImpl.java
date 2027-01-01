@@ -90,6 +90,18 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
   }
 
   @Override
+  public void lockForErasure(String id) {
+    em.createNativeQuery(
+            "SELECT u.id FROM users u WHERE u.id = :id OR (u.enabled = true AND EXISTS"
+                + " (SELECT 1 FROM authorities a"
+                + " WHERE a.user_id = u.id AND a.authority_name = :admin))"
+                + " ORDER BY u.id FOR UPDATE")
+        .setParameter("id", id)
+        .setParameter("admin", ADMIN)
+        .getResultList();
+  }
+
+  @Override
   public void setEnabled(String id, boolean enabled) {
     em.createNativeQuery("UPDATE users SET enabled = :e WHERE id = :id")
         .setParameter("e", enabled)
@@ -214,12 +226,11 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
   }
 
   @Override
-  public void saveRecentSignInMaxAgeMinutes(int minutes, String updatedBy) {
+  public void saveRecentSignInMaxAgeMinutes(int minutes) {
     em.createNativeQuery(
             "UPDATE account_settings SET recent_sign_in_minutes = :m,"
-                + " updated_at = CURRENT_TIMESTAMP, updated_by = :u WHERE id = 1")
+                + " updated_at = CURRENT_TIMESTAMP WHERE id = 1")
         .setParameter("m", minutes)
-        .setParameter("u", updatedBy)
         .executeUpdate();
   }
 

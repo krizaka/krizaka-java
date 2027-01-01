@@ -61,6 +61,11 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
    */
   Optional<UserEntity> findByProviderAndProviderId(String provider, String providerId);
 
+  /** Changes the username alone: the other columns may be changing in another transaction. */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query("UPDATE UserEntity u SET u.username = :username WHERE u.id = :id")
+  int rename(@Param("id") String id, @Param("username") String username);
+
   /**
    * Updates the password hash and sets the password_changed_at timestamp for session invalidation.
    *

@@ -109,9 +109,10 @@ class AdminUserServiceImpl implements AdminUserService {
     return get(id);
   }
 
-  private Map<String, Object> doExport(AdminActor actor, String id) {
+  private Map<String, Object> doExport(
+      AdminActor actor, String id, java.util.function.Supplier<List<AdminAuditEntry>> audit) {
     AdminUserView user = get(id);
-    List<AdminAuditEntry> trail = repository.recentAudit(id, MAX_AUDIT);
+    List<AdminAuditEntry> trail = audit.get();
     repository.appendAudit(actor.id(), actor.label(), EXPORTED, id, null);
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("format", "krizaka-identity-export/1");
@@ -129,9 +130,13 @@ class AdminUserServiceImpl implements AdminUserService {
     return out;
   }
 
-  /** The one erasure, whoever asks for it: {@code author} signs the line that stays. */
-  private void doErase(AdminActor author, AdminUserView user, String confirmEmail) {
-    String id = user.id();
+  /** The account to erase, held until the end: an erasure already under way is waited for. */
+  private AdminUserView lockedForErasure(String id) {
+    repository.lockForErasure(id);
+    return get(id);
+  }
+
+  private void refuseProtected(AdminUserView user) {
     // A product's service account holds the key it calls Sovkora with; erasing it (and, by cascade,
     // its keys) is not an admin action (krizaka-internal#3214). No override exists: nobody needs
     // one.
@@ -144,6 +149,11 @@ class AdminUserServiceImpl implements AdminUserService {
     if (user.admin() && user.enabled() && repository.countEnabledAdmins() <= 1) {
       throw new AdminActionRefusedException("LAST_ADMIN", "The last administrator keeps the role");
     }
+  }
+
+  /** The one erasure, whoever asks for it: {@code author} signs the line that stays. */
+  private void doErase(AdminActor author, AdminUserView user, String confirmEmail) {
+    String id = user.id();
     String typed = confirmEmail == null ? "" : confirmEmail.trim().toLowerCase(Locale.ROOT);
     if (!typed.equals(user.email().toLowerCase(Locale.ROOT))) {
       throw new AdminActionRefusedException(
@@ -171,7 +181,11 @@ class AdminUserServiceImpl implements AdminUserService {
 
   @Override
   public Map<String, Object> export(AdminActor actor, String id) {
-    return audited(actor, EXPORTED, id, () -> doExport(actor, id));
+    return audited(
+        actor,
+        EXPORTED,
+        id,
+        () -> doExport(actor, id, () -> repository.recentAudit(id, MAX_AUDIT)));
   }
 
   @Override
@@ -181,8 +195,9 @@ class AdminUserServiceImpl implements AdminUserService {
         DELETED,
         id,
         () -> {
-          AdminUserView user = get(id);
+          AdminUserView user = lockedForErasure(id);
           refuseSelf(actor, id);
+          refuseProtected(user);
           doErase(actor, user, confirmEmail);
           return null;
         });
@@ -195,30 +210,11 @@ class AdminUserServiceImpl implements AdminUserService {
         EXPORTED,
         person.id(),
         () -> {
-          Map<String, Object> out = doExport(person, person.id());
-          out.put(
-              "audit",
-              repository.recentAudit(person.id(), MAX_AUDIT).stream()
-                  .map(line -> withoutOthers(line, person))
-                  .toList());
-          return out;
+          // Held, so an erasure at the same moment cannot pass between the read and the audit line.
+          repository.lockForErasure(person.id());
+          return doExport(
+              person, person.id(), () -> repository.recentAuditFor(person.id(), MAX_AUDIT));
         });
-  }
-
-  /** An administrator's e-mail is their own personal data, not the exported person's. */
-  private static AdminAuditEntry withoutOthers(AdminAuditEntry line, AdminActor person) {
-    if (person.label().equalsIgnoreCase(line.actor())) {
-      return line;
-    }
-    return new AdminAuditEntry(
-        line.id(),
-        line.at(),
-        "administrator",
-        line.action(),
-        line.targetId(),
-        line.detail(),
-        line.requestId(),
-        line.outcome());
   }
 
   @Override
@@ -228,7 +224,8 @@ class AdminUserServiceImpl implements AdminUserService {
         DELETED,
         person.id(),
         () -> {
-          AdminUserView user = get(person.id());
+          AdminUserView user = lockedForErasure(person.id());
+          refuseProtected(user);
           if (!repository.recentSignInPolicy().accepts(signedInAt, clock.instant())) {
             throw new AdminActionRefusedException(
                 "SIGN_IN_AGAIN", "Sign in again to erase your account");
@@ -247,7 +244,7 @@ class AdminUserServiceImpl implements AdminUserService {
   @Override
   public RecentSignInPolicy updateRecentSignInPolicy(AdminActor actor, RecentSignInPolicy policy) {
     RecentSignInPolicy old = repository.recentSignInPolicy();
-    repository.saveRecentSignInPolicy(policy, actor.label());
+    repository.saveRecentSignInPolicy(policy);
     repository.appendAudit(
         actor.id(),
         actor.label(),
@@ -271,7 +268,9 @@ class AdminUserServiceImpl implements AdminUserService {
           actor.id(), actor.label(), action, id, refused.code(), "refused");
       throw refused;
     } catch (UserNotFoundException missing) {
-      repository.appendAuditOutcome(actor.id(), actor.label(), action, id, "not_found", "failed");
+      // One's own account is missing because it was just erased: nothing would anonymise this line.
+      String label = actor.id().equals(id) ? DELETED_ACCOUNT : actor.label();
+      repository.appendAuditOutcome(actor.id(), label, action, id, "not_found", "failed");
       throw missing;
     }
   }

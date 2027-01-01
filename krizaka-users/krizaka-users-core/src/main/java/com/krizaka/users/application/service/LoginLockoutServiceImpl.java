@@ -78,7 +78,7 @@ class LoginLockoutServiceImpl implements LoginLockoutService {
   @Override
   public LockoutPolicy updatePolicy(AdminActor actor, LockoutPolicy policy) {
     LockoutPolicy old = store.policy();
-    store.savePolicy(policy, actor.label());
+    store.savePolicy(policy, actor.id());
     audit.appendAudit(
         actor.id(),
         actor.label(),

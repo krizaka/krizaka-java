@@ -527,26 +527,18 @@ class IdentityServiceImplTest {
   void correctName_changesTheNameAloneAndTrimsIt() {
     User user = stubUser();
     when(userRepository.findById(USER_ID.toString())).thenReturn(Optional.of(user));
-    when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-    User renamed = service.correctName(USER_ID.toString(), "  Zoé Léger ");
+    service.correctName(USER_ID.toString(), "  Zoé Léger ");
 
-    assertEquals(
-        new User(
-            user.id(),
-            "Zoé Léger",
-            user.email(),
-            user.enabled(),
-            user.authorities(),
-            user.preferences(),
-            user.activeInterceptions(),
-            user.rateLimitTier()),
-        renamed);
+    verify(userRepository).rename(USER_ID.toString(), "Zoé Léger");
+    // A whole save would write back what it read: a suspension or a new password made meanwhile.
+    verify(userRepository, never()).save(any());
   }
 
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.NullSource
-  @org.junit.jupiter.params.provider.ValueSource(strings = {"", "   ", "a\nb", "svc_mine", "SVC_x"})
+  @org.junit.jupiter.params.provider.ValueSource(
+      strings = {"", "   ", "a\nb", "a\u202Eb", "a\u2066b", "svc_mine", "SVC_x"})
   void correctName_refusesWhatIsNotAName(String name) {
     String id = USER_ID.toString();
     assertThrows(InvalidRequestException.class, () -> service.correctName(id, name));
@@ -560,15 +552,17 @@ class IdentityServiceImplTest {
     assertThrows(InvalidRequestException.class, () -> service.correctName(id, tooLong));
 
     when(userRepository.findById(id)).thenReturn(Optional.of(stubUser()));
-    when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-    assertEquals(100, service.correctName(id, "x".repeat(100)).username().length());
+    service.correctName(id, "x".repeat(100));
+    verify(userRepository).rename(id, "x".repeat(100));
   }
 
   @Test
   void correctName_saysWhenAnotherAccountHasIt() {
     String id = USER_ID.toString();
     when(userRepository.findById(id)).thenReturn(Optional.of(stubUser()));
-    when(userRepository.save(any())).thenThrow(new DataIntegrityViolationException("username"));
+    doThrow(new DataIntegrityViolationException("username"))
+        .when(userRepository)
+        .rename(id, "taken");
     assertThrows(
         com.krizaka.users.domain.exception.UserAlreadyExistsException.class,
         () -> service.correctName(id, "taken"));
@@ -584,6 +578,6 @@ class IdentityServiceImplTest {
     assertThrows(
         com.krizaka.users.domain.exception.ServiceAccountProtectedException.class,
         () -> service.correctName(id, "free"));
-    verify(userRepository, never()).save(any());
+    verify(userRepository, never()).rename(any(), any());
   }
 }

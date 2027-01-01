@@ -23,6 +23,12 @@ public interface AdminUserPersistenceProvider {
    */
   long countEnabledAdmins();
 
+  /**
+   * Locks the account and every enabled administrator until the end of the transaction, in one
+   * order: what is read after it stays true, and two erasures at once cannot wait for each other.
+   */
+  void lockForErasure(String id);
+
   void setEnabled(String id, boolean enabled);
 
   /** Grants or withdraws {@code ROLE_ADMIN}. */
@@ -61,5 +67,5 @@ public interface AdminUserPersistenceProvider {
   /** How old a sign-in may be, in minutes, for an action that asks for a recent one. */
   int recentSignInMaxAgeMinutes();
 
-  void saveRecentSignInMaxAgeMinutes(int minutes, String updatedBy);
+  void saveRecentSignInMaxAgeMinutes(int minutes);
 }

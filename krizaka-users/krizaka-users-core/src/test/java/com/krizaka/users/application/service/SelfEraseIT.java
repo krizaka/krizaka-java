@@ -7,6 +7,7 @@ import com.krizaka.test.container.AbstractContainerIntegrationTest;
 import com.krizaka.users.domain.exception.AdminActionRefusedException;
 import com.krizaka.users.domain.exception.InvalidRequestException;
 import com.krizaka.users.domain.exception.ServiceAccountProtectedException;
+import com.krizaka.users.domain.exception.UserNotFoundException;
 import com.krizaka.users.domain.model.AdminActor;
 import com.krizaka.users.domain.model.AdminAuditEntry;
 import com.krizaka.users.domain.model.signin.RecentSignInPolicy;
@@ -58,7 +59,8 @@ class SelfEraseIT extends AbstractContainerIntegrationTest {
         statement.execute("CREATE SCHEMA self_erase");
       }
       connection.setSchema("self_erase");
-      for (String script : List.of("V1__users_baseline.sql", "V10__account_settings.sql")) {
+      for (String script :
+          List.of("V1__users_baseline.sql", "V6__login_lockout.sql", "V10__account_settings.sql")) {
         ScriptUtils.executeSqlScript(connection, new ClassPathResource("/db/migration/" + script));
       }
     }
@@ -141,10 +143,12 @@ class SelfEraseIT extends AbstractContainerIntegrationTest {
     user("p-1", "pat", "pat@example.test", "ROLE_ADMIN");
     user("svc-1", "svc_folioviv", "svc@example.test", "ROLE_USER");
     AdminActor product = new AdminActor("svc-1", "svc@example.test");
-    Instant now = Instant.now();
 
-    assertRefused(() -> service.eraseOwn(PAT, "pat@example.test", now), "LAST_ADMIN");
-    assertThatThrownBy(() -> service.eraseOwn(product, "svc@example.test", now))
+    // Said at once: signing in again would change nothing.
+    for (Instant signedInAt : List.of(Instant.now(), Instant.EPOCH)) {
+      assertRefused(() -> service.eraseOwn(PAT, "pat@example.test", signedInAt), "LAST_ADMIN");
+    }
+    assertThatThrownBy(() -> service.eraseOwn(product, "svc@example.test", Instant.EPOCH))
         .isInstanceOfSatisfying(
             ServiceAccountProtectedException.class,
             e -> assertThat(e.code()).isEqualTo("SERVICE_ACCOUNT_PROTECTED"));
@@ -173,12 +177,64 @@ class SelfEraseIT extends AbstractContainerIntegrationTest {
     }
   }
 
+  @Test
+  void onePersonErasingTwiceAtOnceLeavesOneLineAndNoEmail() throws Exception {
+    for (int round = 0; round < 10; round++) {
+      startFromNobody();
+      user("p-1", "pat", "pat@example.test", "ROLE_USER");
+      var start = new CyclicBarrier(3);
+      try (var clicks = Executors.newFixedThreadPool(3)) {
+        List<Callable<Boolean>> all =
+            List.of(
+                () -> leaves(PAT, start),
+                () -> leaves(PAT, start),
+                () -> {
+                  start.await();
+                  try {
+                    service.exportOwn(PAT);
+                  } catch (UserNotFoundException alreadyGone) {
+                    return false;
+                  }
+                  return false;
+                });
+        int erased = 0;
+        for (var outcome : clicks.invokeAll(all)) {
+          erased += Boolean.TRUE.equals(outcome.get()) ? 1 : 0;
+        }
+        assertThat(erased).isEqualTo(1);
+      }
+      assertThat(rows("admin_audit WHERE action = 'admin.account_deleted' AND outcome = 'ok'"))
+          .isEqualTo(1);
+      assertThat(rows("admin_audit WHERE actor_label LIKE '%@%'")).isZero();
+    }
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void theExportSignsEachLineByWhoDidIt() {
+    user("p-1", "pat", "pat@example.test", "ROLE_USER");
+    jdbc.update(
+        "INSERT INTO admin_audit (actor_id, actor_label, action, target_id, outcome) VALUES"
+            + " ('p-1', 'user', 'credential.grant.issued', 'p-1', 'ok'),"
+            + " (NULL, 'studio', 'credential.used', 'p-1', 'ok'),"
+            + " ('a-1', 'admin@example.test', 'admin.user_restored', 'p-1', 'ok')");
+
+    var audit = (List<AdminAuditEntry>) service.exportOwn(PAT).get("audit");
+
+    assertThat(audit)
+        .extracting(line -> line.action() + " by " + line.actor())
+        .containsExactlyInAnyOrder(
+            "credential.grant.issued by user",
+            "credential.used by studio",
+            "admin.user_restored by someone else");
+  }
+
   private boolean leaves(AdminActor person, CyclicBarrier start) throws Exception {
     start.await();
     try {
       service.eraseOwn(person, person.label(), Instant.now());
       return true;
-    } catch (AdminActionRefusedException last) {
+    } catch (AdminActionRefusedException | UserNotFoundException tooLate) {
       return false;
     }
   }
@@ -195,7 +251,7 @@ class SelfEraseIT extends AbstractContainerIntegrationTest {
     assertThat(export.toString()).contains("pat@example.test").doesNotContain("admin@example.test");
     assertThat((List<AdminAuditEntry>) export.get("audit"))
         .extracting(AdminAuditEntry::actor)
-        .contains("administrator", "pat@example.test");
+        .contains("someone else", "pat@example.test");
   }
 
   @Test

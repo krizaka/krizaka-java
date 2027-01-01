@@ -85,6 +85,11 @@ class UserPersistenceProviderImpl implements UserPersistenceProvider {
   }
 
   @Override
+  public void rename(String id, String username) {
+    userRepository.rename(id, username);
+  }
+
+  @Override
   public UserDto create(UserDto userDto, String passwordHash) {
     Objects.requireNonNull(userDto, "UserDto cannot be null");
     UserEntity entity = toEntity(userDto);

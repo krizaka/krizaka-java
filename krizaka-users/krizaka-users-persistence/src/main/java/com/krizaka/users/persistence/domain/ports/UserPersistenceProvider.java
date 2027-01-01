@@ -19,6 +19,9 @@ public interface UserPersistenceProvider {
 
   UserDto save(UserDto userDto);
 
+  /** Changes the username and nothing else, whatever another transaction writes on the account. */
+  void rename(String id, String username);
+
   UserDto create(UserDto userDto, String passwordHash);
 
   void deleteById(String id);

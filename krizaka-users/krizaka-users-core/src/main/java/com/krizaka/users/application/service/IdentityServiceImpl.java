@@ -66,6 +66,11 @@ class IdentityServiceImpl implements IdentityService {
   /** The width of {@code users.username}. */
   private static final int MAX_NAME_LENGTH = 100;
 
+  private static final int FIRST_BIDI_EMBEDDING = 0x202A;
+  private static final int LAST_BIDI_OVERRIDE = 0x202E;
+  private static final int FIRST_BIDI_ISOLATE = 0x2066;
+  private static final int LAST_BIDI_ISOLATE = 0x2069;
+
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
   private final UserRepositoryPort userRepository;
@@ -135,16 +140,8 @@ class IdentityServiceImpl implements IdentityService {
           ServiceAccountProtectedException.ACCOUNT_PROTECTED,
           "The service account of a product is not renamed");
     }
-    return userRepository.save(
-        new User(
-            user.id(),
-            name,
-            user.email(),
-            user.enabled(),
-            user.authorities(),
-            user.preferences(),
-            user.activeInterceptions(),
-            user.rateLimitTier()));
+    userRepository.rename(userId, name);
+    return getUser(userId);
   }
 
   private static String acceptedName(String name) {
@@ -152,7 +149,7 @@ class IdentityServiceImpl implements IdentityService {
     if (trimmed.isEmpty() || trimmed.length() > MAX_NAME_LENGTH) {
       throw new InvalidRequestException("A name has 1 to " + MAX_NAME_LENGTH + " characters");
     }
-    if (trimmed.chars().anyMatch(Character::isISOControl)) {
+    if (trimmed.chars().anyMatch(IdentityServiceImpl::hidesOrReorders)) {
       throw new InvalidRequestException("A name has no control character");
     }
     if (trimmed.toLowerCase(Locale.ROOT).startsWith(OrganizationService.SERVICE_ACCOUNT_PREFIX)) {
@@ -160,6 +157,13 @@ class IdentityServiceImpl implements IdentityService {
           "A name does not start with " + OrganizationService.SERVICE_ACCOUNT_PREFIX);
     }
     return trimmed;
+  }
+
+  /** A control character, or one that turns the reading direction to imitate another name. */
+  private static boolean hidesOrReorders(int c) {
+    return Character.isISOControl(c)
+        || (c >= FIRST_BIDI_EMBEDDING && c <= LAST_BIDI_OVERRIDE)
+        || (c >= FIRST_BIDI_ISOLATE && c <= LAST_BIDI_ISOLATE);
   }
 
   private static UserAlreadyExistsException nameTaken(DataIntegrityViolationException ex) {

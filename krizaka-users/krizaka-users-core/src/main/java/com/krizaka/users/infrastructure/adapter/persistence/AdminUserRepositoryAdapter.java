@@ -4,6 +4,7 @@ import com.krizaka.users.domain.model.AdminAuditEntry;
 import com.krizaka.users.domain.model.AdminUserView;
 import com.krizaka.users.domain.model.signin.RecentSignInPolicy;
 import com.krizaka.users.domain.ports.outbound.AdminUserRepositoryPort;
+import com.krizaka.users.persistence.domain.model.AdminAuditRow;
 import com.krizaka.users.persistence.domain.model.AdminUserRow;
 import com.krizaka.users.persistence.domain.ports.AdminUserPersistenceProvider;
 import java.time.Duration;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 class AdminUserRepositoryAdapter implements AdminUserRepositoryPort {
 
   private static final String ADMIN = "ROLE_ADMIN";
+  private static final String SOMEONE_ELSE = "someone else";
 
   private final AdminUserPersistenceProvider provider;
 
@@ -59,6 +61,11 @@ class AdminUserRepositoryAdapter implements AdminUserRepositoryPort {
   }
 
   @Override
+  public void lockForErasure(String id) {
+    provider.lockForErasure(id);
+  }
+
+  @Override
   public void setEnabled(String id, boolean enabled) {
     provider.setEnabled(id, enabled);
   }
@@ -93,18 +100,32 @@ class AdminUserRepositoryAdapter implements AdminUserRepositoryPort {
   @Override
   public List<AdminAuditEntry> recentAudit(String targetId, int limit) {
     return provider.recentAudit(targetId, limit).stream()
-        .map(
-            r ->
-                new AdminAuditEntry(
-                    r.id(),
-                    r.at(),
-                    r.actorLabel(),
-                    r.action(),
-                    r.targetId(),
-                    r.detail(),
-                    r.requestId(),
-                    r.outcome()))
+        .map(row -> entry(row, row.actorLabel()))
         .toList();
+  }
+
+  @Override
+  public List<AdminAuditEntry> recentAuditFor(String personId, int limit) {
+    return provider.recentAudit(personId, limit).stream()
+        .map(row -> entry(row, isAnother(row, personId) ? SOMEONE_ELSE : row.actorLabel()))
+        .toList();
+  }
+
+  /** A line without an actor id is a service's: its name is nobody's personal data. */
+  private static boolean isAnother(AdminAuditRow row, String personId) {
+    return row.actorId() != null && !row.actorId().equals(personId);
+  }
+
+  private static AdminAuditEntry entry(AdminAuditRow row, String actor) {
+    return new AdminAuditEntry(
+        row.id(),
+        row.at(),
+        actor,
+        row.action(),
+        row.targetId(),
+        row.detail(),
+        row.requestId(),
+        row.outcome());
   }
 
   @Override
@@ -118,7 +139,7 @@ class AdminUserRepositoryAdapter implements AdminUserRepositoryPort {
   }
 
   @Override
-  public void saveRecentSignInPolicy(RecentSignInPolicy policy, String updatedBy) {
-    provider.saveRecentSignInMaxAgeMinutes(Math.toIntExact(policy.maxAge().toMinutes()), updatedBy);
+  public void saveRecentSignInPolicy(RecentSignInPolicy policy) {
+    provider.saveRecentSignInMaxAgeMinutes(Math.toIntExact(policy.maxAge().toMinutes()));
   }
 }

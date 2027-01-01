@@ -18,6 +18,9 @@ public interface AdminUserRepositoryPort {
   /** Locks them until the end of the transaction, so a decision on the count stays true. */
   long countEnabledAdmins();
 
+  /** Locks the account and the enabled administrators until the end of the transaction. */
+  void lockForErasure(String id);
+
   void setEnabled(String id, boolean enabled);
 
   void setAdmin(String id, boolean admin);
@@ -41,9 +44,15 @@ public interface AdminUserRepositoryPort {
 
   List<AdminAuditEntry> recentAudit(String targetId, int limit);
 
+  /**
+   * The same lines as the person may read them: what another account did is signed {@code someone
+   * else}, because its label is that account's e-mail or name.
+   */
+  List<AdminAuditEntry> recentAuditFor(String personId, int limit);
+
   void anonymiseAudit(String actorId);
 
   RecentSignInPolicy recentSignInPolicy();
 
-  void saveRecentSignInPolicy(RecentSignInPolicy policy, String updatedBy);
+  void saveRecentSignInPolicy(RecentSignInPolicy policy);
 }

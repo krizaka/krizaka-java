@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @AutoConfiguration(
     afterName = {
-      "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration",
+      "org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration",
       "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration",
       "org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration",
       "org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration",
@@ -100,7 +100,7 @@ public class OutboxAutoConfiguration {
           List.of(), properties.pollInterval(), properties.purgeInterval());
     }
     AmqpTemplate template =
-        required(amqp.getIfUnique(), "a single AmqpTemplate (spring-boot-starter-amqp)");
+        required(amqp.getIfUnique(), "a single AmqpTemplate (spring-boot-starter-rabbitmq)");
     TransactionTemplate transactions =
         new TransactionTemplate(
             required(transactionManager.getIfUnique(), "a single PlatformTransactionManager"));

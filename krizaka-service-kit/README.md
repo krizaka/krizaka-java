@@ -51,7 +51,7 @@ tested.
 | [`krizaka-persistence`](krizaka-persistence) | `com.krizaka:krizaka-persistence` | **The kit's tables migrated at startup**: Flyway runs the schemas the modules ship, only for the JDBC stores a service declares, in their own history table; production pool defaults |
 | [`krizaka-app-config`](krizaka-app-config) | `com.krizaka:krizaka-app-config` | **App version compatibility**: a public cached `GET /api/v1/app-config` (minimum and latest version, update mode, maintenance, contract range, store URL, flags, localized message) read from database parameters, **`426 Upgrade Required`** below the minimum, N-1 contract compatibility with `Deprecation`/`Sunset`, an audited admin API with rollback |
 
-Requires Java 21 and Spring Boot 4.0.
+Requires Java 21 and Spring Boot 4.2.
 
 ## Starters — one dependency per capability
 
@@ -62,7 +62,7 @@ capabilities, never the Spring list behind them; a Spring Boot upgrade changes t
 |:---|:---|
 | `com.krizaka:krizaka-spring-boot-starter-web` | `krizaka-web` + `spring-boot-starter-webmvc` + `-validation` + `-actuator` |
 | `com.krizaka:krizaka-spring-boot-starter-security` | `krizaka-security` + `spring-boot-starter-security` + `-oauth2-resource-server` |
-| `com.krizaka:krizaka-spring-boot-starter-rabbitmq` | `krizaka-messaging` + `spring-boot-starter-amqp` + `-jdbc` + `-jackson` (add your JDBC driver) |
+| `com.krizaka:krizaka-spring-boot-starter-rabbitmq` | `krizaka-messaging` + `spring-boot-starter-rabbitmq` + `-jdbc` + `-jackson` (add your JDBC driver) |
 | `com.krizaka:krizaka-spring-boot-starter-observability` | `krizaka-observability` + `spring-boot-starter-actuator` + OpenTelemetry tracing (`spring-boot-micrometer-tracing-opentelemetry`, `micrometer-tracing-bridge-otel`, `opentelemetry-exporter-otlp`) + `micrometer-registry-otlp` + `micrometer-registry-prometheus` |
 | `com.krizaka:krizaka-spring-boot-starter-idempotency` | `krizaka-idempotency` + `krizaka-spring-boot-starter-web` + `spring-boot-starter-jdbc` (add your JDBC driver) |
 | `com.krizaka:krizaka-spring-boot-starter-webhooks` | `krizaka-webhooks` + `krizaka-spring-boot-starter-web` |

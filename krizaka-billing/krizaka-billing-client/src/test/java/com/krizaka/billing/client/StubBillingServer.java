@@ -71,7 +71,7 @@ public final class StubBillingServer implements AutoCloseable {
     if (requests.size() != 1) {
       throw new AssertionError("expected exactly one request, got " + requests);
     }
-    return requests.get(0);
+    return requests.getFirst();
   }
 
   private void handle(HttpExchange exchange) throws IOException {

@@ -11,7 +11,7 @@ is processed once.
 </dependency>
 ```
 
-RabbitMQ (`spring-boot-starter-amqp`), JDBC (`spring-boot-starter-jdbc`) and Jackson 3 are **optional** dependencies:
+RabbitMQ (`spring-boot-starter-rabbitmq`), JDBC (`spring-boot-starter-jdbc`) and Jackson 3 are **optional** dependencies:
 bring the ones you use. Every auto-configuration is guarded, so an application without them starts.
 
 ## Publish an event

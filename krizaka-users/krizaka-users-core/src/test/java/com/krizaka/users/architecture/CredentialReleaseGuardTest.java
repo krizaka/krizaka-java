@@ -56,7 +56,7 @@ class CredentialReleaseGuardTest {
             DescribedPredicate.describe(
                 "IdentityService.getDecryptedApiKey",
                 call ->
-                    call.getTarget().getName().equals("getDecryptedApiKey")
+                    "getDecryptedApiKey".equals(call.getTarget().getName())
                         && call.getTargetOwner().isAssignableTo(IdentityService.class)))
         .because("a decrypted key is released only against a run-bound grant (GHSA-3pf7-rgf2-4x3m)")
         .check(classes);
@@ -73,7 +73,7 @@ class CredentialReleaseGuardTest {
             DescribedPredicate.describe(
                 "UserCredentialRepositoryPort.findApiKeyByUserIdAndProviderName",
                 call ->
-                    call.getTarget().getName().equals("findApiKeyByUserIdAndProviderName")
+                    "findApiKeyByUserIdAndProviderName".equals(call.getTarget().getName())
                         && call.getTargetOwner()
                             .isAssignableTo(UserCredentialRepositoryPort.class)))
         .because("the grant service is the only way to a decrypted key (GHSA-3pf7-rgf2-4x3m)")
@@ -102,7 +102,7 @@ class CredentialReleaseGuardTest {
 
   private static boolean takesAGrant(Method m) {
     for (Parameter p : m.getParameters()) {
-      if (p.isAnnotationPresent(RequestBody.class) && p.getType().getName().equals(GRANT_BODY)) {
+      if (p.isAnnotationPresent(RequestBody.class) && GRANT_BODY.equals(p.getType().getName())) {
         return true;
       }
     }

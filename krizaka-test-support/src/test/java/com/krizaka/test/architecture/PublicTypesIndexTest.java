@@ -41,7 +41,7 @@ class PublicTypesIndexTest {
       return files
           .filter(p -> p.toString().endsWith(".java"))
           .filter(p -> p.toString().contains("/src/main/java/"))
-          .filter(p -> !p.getFileName().toString().equals("package-info.java"))
+          .filter(p -> !"package-info.java".equals(p.getFileName().toString()))
           // a deployable application ("<x>-service") is not a library a product depends on
           .filter(p -> !isInsideService(root.relativize(p)))
           .filter(

@@ -120,7 +120,7 @@ test("the targets of the frame are large enough", () =>
         if (width === 360) await page.locator(`button[aria-label="${words(locale).bar.open}"]:visible`).click();
         const targets = await targetsOf(page);
         // The bar (brand, three sections, search, source, theme, language) and the footer (ten of the family, three of this site,
-        // the signature, the version, the legal links, the social accounts).
+        // the version, the legal links, the social accounts).
         assert.ok(targets.length >= 26, `${path} ${width}: ${targets.length} targets`);
         const small = targets.filter(({ width: across, height }) => height < 44 || across < 24);
         assert.deepEqual(small, [], `${path} at ${width}px`);

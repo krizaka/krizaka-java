@@ -66,7 +66,7 @@ class IdentityServiceImplTest {
   @Mock private com.krizaka.users.domain.ports.inbound.PasswordPolicyService passwordPolicy;
 
   @BeforeEach
-  void setUp() {
+  void createService() {
     org.mockito.Mockito.lenient()
         .when(passwordPolicy.accept(org.mockito.ArgumentMatchers.anyString()))
         .thenAnswer(inv -> inv.getArgument(0));

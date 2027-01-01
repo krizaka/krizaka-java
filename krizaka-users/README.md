@@ -182,7 +182,7 @@ sessions. A right password is looked up in the breach corpus again at every sign
 chosen): a hit leaves an `identity.password_breached_at_signin` audit line (user id, never the password), the sign-in is not blocked
 and an unreachable service is ignored (logged).
 
-**Lockout of failed sign-ins** is durable (`login_lockout`, Flyway V6): one counter per account from one address and one per account
+**Lockout of failed sign-ins** (and, on its own counter, of wrong current passwords when a person changes theirs) is durable (`login_lockout`, Flyway V6): one counter per account from one address and one per account
 from anywhere, keyed by a SHA-256 of the lower-cased account (and address), so the table holds no mailbox and a changed case buys
 nothing. Past the threshold every further failure doubles the lock up to a ceiling; a locked account refuses even the right
 password; a success clears the address counter only. It survives a restart and is shared by every instance. The thresholds

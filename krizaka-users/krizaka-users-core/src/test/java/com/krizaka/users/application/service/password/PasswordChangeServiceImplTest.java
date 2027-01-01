@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -19,6 +21,7 @@ import com.krizaka.users.domain.ports.inbound.LoginLockoutService;
 import com.krizaka.users.domain.ports.inbound.PasswordPolicyService;
 import com.krizaka.users.domain.ports.outbound.AdminUserRepositoryPort;
 import com.krizaka.users.domain.ports.outbound.CryptographyPort;
+import com.krizaka.users.domain.ports.outbound.PasswordResetTokenRepositoryPort;
 import com.krizaka.users.domain.ports.outbound.UserRepositoryPort;
 import java.time.Instant;
 import java.util.Optional;
@@ -38,7 +41,13 @@ class PasswordChangeServiceImplTest {
   private final AdminUserRepositoryPort audit = mock(AdminUserRepositoryPort.class);
   private final PasswordChangeServiceImpl service =
       new PasswordChangeServiceImpl(
-          users, cryptography, policy, lockout, audit, mock(PlatformTransactionManager.class));
+          users,
+          cryptography,
+          policy,
+          lockout,
+          audit,
+          mock(PasswordResetTokenRepositoryPort.class),
+          mock(PlatformTransactionManager.class));
 
   @BeforeEach
   void patHasAPassword() {
@@ -71,6 +80,15 @@ class PasswordChangeServiceImplTest {
 
     assertRefused("current", "TRY_LATER");
     verifyNoInteractions(cryptography);
+  }
+
+  /** A sign-in counts under the address it reads between two quotes: never under this counter. */
+  @Test
+  void itsCounterIsOneNoSignInCanRaise() {
+    assertRefused("wrong", "WRONG_PASSWORD");
+
+    verify(lockout).recordFailure(contains("\""), anyString());
+    verify(lockout, never()).recordFailure(eq(PAT.email()), anyString());
   }
 
   /** Two changes at once: the second checked a password that is no longer there. */

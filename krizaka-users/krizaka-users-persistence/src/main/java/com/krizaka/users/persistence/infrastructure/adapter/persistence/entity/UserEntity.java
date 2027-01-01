@@ -15,15 +15,18 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
  * JPA Entity mapping the {@code users} database table.
  *
- * <p>Persists core user profile attributes, credentials, and preferences.
+ * <p>Persists core user profile attributes, credentials, and preferences. Only the changed columns
+ * are written: a preference saved while the password changes must not put the old one back.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class UserEntity {
 

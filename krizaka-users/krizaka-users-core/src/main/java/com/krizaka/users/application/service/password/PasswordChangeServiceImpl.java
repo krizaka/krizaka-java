@@ -8,6 +8,7 @@ import com.krizaka.users.domain.ports.inbound.PasswordPolicyService;
 import com.krizaka.users.domain.ports.inbound.password.PasswordChangeService;
 import com.krizaka.users.domain.ports.outbound.AdminUserRepositoryPort;
 import com.krizaka.users.domain.ports.outbound.CryptographyPort;
+import com.krizaka.users.domain.ports.outbound.PasswordResetTokenRepositoryPort;
 import com.krizaka.users.domain.ports.outbound.UserRepositoryPort;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -23,8 +24,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class PasswordChangeServiceImpl implements PasswordChangeService {
 
-  /** Its own counter in the lockout: a wrong password here never locks the sign-in. */
-  private static final String COUNTER = "password-change:";
+  /**
+   * Its own counter in the lockout: a wrong password here never locks the sign-in. The quote keeps
+   * it out of reach of the sign-in, whose counters are the addresses read between two quotes.
+   */
+  private static final String COUNTER = "\"password-change:";
 
   private static final String WHERE = "session";
 
@@ -33,6 +37,7 @@ class PasswordChangeServiceImpl implements PasswordChangeService {
   private final PasswordPolicyService policy;
   private final LoginLockoutService lockout;
   private final AdminUserRepositoryPort audit;
+  private final PasswordResetTokenRepositoryPort resetLinks;
   private final TransactionTemplate transaction;
 
   PasswordChangeServiceImpl(
@@ -41,12 +46,14 @@ class PasswordChangeServiceImpl implements PasswordChangeService {
       PasswordPolicyService policy,
       LoginLockoutService lockout,
       AdminUserRepositoryPort audit,
+      PasswordResetTokenRepositoryPort resetLinks,
       PlatformTransactionManager transactions) {
     this.users = users;
     this.cryptography = cryptography;
     this.policy = policy;
     this.lockout = lockout;
     this.audit = audit;
+    this.resetLinks = resetLinks;
     this.transaction = new TransactionTemplate(transactions);
   }
 
@@ -76,6 +83,7 @@ class PasswordChangeServiceImpl implements PasswordChangeService {
           if (!users.replacePassword(id, stored, hash)) {
             throw wrongPassword();
           }
+          resetLinks.deleteByEmail(person.email());
           audit.appendAudit(id, person.email(), "identity.password_changed", id, null);
         });
     lockout.recordSuccess(counter, WHERE);

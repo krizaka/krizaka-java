@@ -25,7 +25,6 @@ export default function SiteFoot({ locale, wide = false }: Readonly<{ locale: Lo
         columns: [],
         legal: {
           legalName: org.company.legalName,
-          neq: org.company.neq,
           city: org.company.city,
           showVersion: true,
           versionHref: RELEASES_URL,

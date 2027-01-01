@@ -49,7 +49,7 @@
              the relay is @ConditionalOnClass(RabbitTemplate) — hosts provide the broker. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-amqp</artifactId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
             <optional>true</optional>
         </dependency>
 

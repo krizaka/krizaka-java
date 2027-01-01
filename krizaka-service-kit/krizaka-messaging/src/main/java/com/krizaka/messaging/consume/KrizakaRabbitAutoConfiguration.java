@@ -9,12 +9,12 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.amqp.autoconfigure.SimpleRabbitListenerContainerFactoryConfigurer;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.rabbitmq.autoconfigure.SimpleRabbitListenerContainerFactoryConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,7 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
  * another routing key. {@code krizaka.messaging.consumer.enabled=false} turns everything off.
  */
 @AutoConfiguration(
-    beforeName = "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration",
+    beforeName = "org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration",
     afterName = "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration")
 @ConditionalOnClass(RabbitTemplate.class)
 @ConditionalOnProperty(
@@ -136,7 +136,7 @@ public class KrizakaRabbitAutoConfiguration {
         throw new IllegalStateException(
             "The krizaka listener container factory needs "
                 + what
-                + " (spring-boot-starter-amqp); set krizaka.messaging.consumer.enabled=false to"
+                + " (spring-boot-starter-rabbitmq); set krizaka.messaging.consumer.enabled=false to"
                 + " configure listeners yourself");
       }
       return bean;

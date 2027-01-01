@@ -42,7 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
       "krizaka.messaging.outbox.enabled=false",
       "krizaka.messaging.consumer.enabled=false",
       "spring.autoconfigure.exclude="
-          + "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration"
+          + "org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration"
     })
 class IdentityOutboxIT extends AbstractContainerIntegrationTest {
 

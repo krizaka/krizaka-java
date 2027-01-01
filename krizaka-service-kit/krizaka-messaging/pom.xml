@@ -41,7 +41,7 @@
              keeps every spring.rabbitmq.listener.simple.* setting the application declares. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-amqp</artifactId>
+            <artifactId>spring-boot-rabbitmq</artifactId>
             <optional>true</optional>
         </dependency>
         <!-- Optional: the outbox health indicator, contributed only where Actuator's health support is present. -->
@@ -83,7 +83,7 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-amqp</artifactId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

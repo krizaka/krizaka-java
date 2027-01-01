@@ -185,7 +185,7 @@ public final class CodeRules {
           if ("java.net.ServerSocket".equals(owner)) {
             return !parameters.isEmpty()
                 && !parameters.contains("java.net.InetAddress")
-                && "int".equals(parameters.get(0));
+                && "int".equals(parameters.getFirst());
           }
           return "java.net.InetSocketAddress".equals(owner) && parameters.equals(List.of("int"));
         });

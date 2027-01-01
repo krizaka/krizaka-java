@@ -34,7 +34,7 @@ import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
       "krizaka.messaging.outbox.enabled=false",
       "spring.flyway.enabled=false",
       "spring.jpa.hibernate.ddl-auto=none",
-      "spring.autoconfigure.exclude=org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration"
+      "spring.autoconfigure.exclude=org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration"
     })
 class AdminUserEraseIT extends AbstractContainerIntegrationTest {
 

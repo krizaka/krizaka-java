@@ -35,11 +35,6 @@ updates:
       security:
         applies-to: security-updates
         patterns: ["*"]
-    ignore:
-      # Spring Boot 4.1 changes runtime behaviour downstream (Spring AMQP 4.1: the dead-letter stack trace becomes
-      # opt-in) — a coordinated move with krizaka-service-kit, tracked in krizaka/krizaka-java#25. Patches of 4.0 still come.
-      - dependency-name: "org.springframework.boot:*"
-        versions: [">=4.1"]
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"

@@ -68,7 +68,7 @@
 
         <!-- The Spring Boot line the Krizaka artifacts are built and tested against. Each
              repository imports its BOM; the version lives here so they move together. -->
-        <spring-boot.version>4.0.10</spring-boot.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
 
         <!-- Plugin versions -->
         <jacoco.version>0.8.16</jacoco.version>

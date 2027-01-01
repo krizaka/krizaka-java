@@ -21,7 +21,7 @@ class HttpPackProvisioningClientTest {
 
   private final List<PackProvisionBody> sent = new ArrayList<>();
   private @Nullable RuntimeException failure;
-  private ResponseEntity<Void> answer = ResponseEntity.noContent().build();
+  private final ResponseEntity<Void> answer = ResponseEntity.noContent().build();
 
   private final HttpPackProvisioningClient client =
       new HttpPackProvisioningClient(

@@ -52,7 +52,7 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-amqp</artifactId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
         </dependency>
         <!-- Observability the Krizaka way: names, ECS logs redacted, traces, metrics and logs
              over OTLP to OBSERVABILITY_OTLP_ENDPOINT (krizaka-internal#2843). -->

@@ -2,6 +2,7 @@ package com.krizaka.users.application.service;
 
 import com.krizaka.users.domain.exception.ApiKeyLimitExceededException;
 import com.krizaka.users.domain.exception.InvalidRequestException;
+import com.krizaka.users.domain.exception.ServiceAccountProtectedException;
 import com.krizaka.users.domain.model.ApiKey;
 import com.krizaka.users.domain.model.AuthenticatedApiKey;
 import com.krizaka.users.domain.model.GeneratedApiKey;
@@ -106,7 +107,7 @@ class ApiKeyServiceImpl implements ApiKeyService {
   }
 
   @Override
-  @Transactional
+  @Transactional(noRollbackFor = ServiceAccountProtectedException.class)
   public boolean revoke(String userId, String keyId) {
     Objects.requireNonNull(userId, USER_ID_REQUIRED);
     Objects.requireNonNull(keyId, "keyId must not be null");

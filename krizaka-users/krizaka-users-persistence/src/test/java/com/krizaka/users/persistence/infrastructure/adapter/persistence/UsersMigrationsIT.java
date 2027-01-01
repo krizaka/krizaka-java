@@ -29,8 +29,13 @@ class UsersMigrationsIT extends AbstractContainerIntegrationTest {
   }
 
   private static Flyway flyway() {
+    return flyway(DATABASE, "latest");
+  }
+
+  private static Flyway flyway(String database, String target) {
     return Flyway.configure()
-        .dataSource(url(DATABASE), postgres().getUsername(), postgres().getPassword())
+        .target(target)
+        .dataSource(url(database), postgres().getUsername(), postgres().getPassword())
         .locations("classpath:db/migration")
         .validateOnMigrate(true)
         .cleanDisabled(true)
@@ -95,6 +100,37 @@ class UsersMigrationsIT extends AbstractContainerIntegrationTest {
             .as("V9 CHECK refuses " + bad)
             .isInstanceOf(java.sql.SQLException.class);
       }
+    }
+  }
+
+  @Test
+  void aDatabaseInServiceLosesTheEmailKeptInTheLockoutSettings() throws Exception {
+    String database = "users_migrations_v9";
+    try (Connection admin =
+            DriverManager.getConnection(
+                postgres().getJdbcUrl(), postgres().getUsername(), postgres().getPassword());
+        Statement statement = admin.createStatement()) {
+      statement.execute("DROP DATABASE IF EXISTS " + database);
+      statement.execute("CREATE DATABASE " + database);
+    }
+    flyway(database, "9").migrate();
+    try (Connection connection =
+            DriverManager.getConnection(
+                url(database), postgres().getUsername(), postgres().getPassword());
+        Statement statement = connection.createStatement()) {
+      statement.execute(
+          "UPDATE lockout_settings SET threshold = 7, updated_by = 'admin@example.test'");
+
+      assertThat(flyway(database, "10").migrate().migrationsExecuted).isEqualTo(1);
+
+      assertThat(
+              count(
+                  statement,
+                  "SELECT count(*) FROM lockout_settings WHERE threshold = 7 AND updated_by IS NULL"))
+          .isEqualTo(1);
+      assertThat(
+              count(statement, "SELECT recent_sign_in_minutes FROM account_settings WHERE id = 1"))
+          .isEqualTo(10);
     }
   }
 

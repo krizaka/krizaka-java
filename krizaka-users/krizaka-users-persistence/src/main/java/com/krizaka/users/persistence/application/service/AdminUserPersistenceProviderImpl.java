@@ -90,6 +90,13 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
   }
 
   @Override
+  public void lock(String id) {
+    em.createNativeQuery("SELECT u.id FROM users u WHERE u.id = :id FOR UPDATE")
+        .setParameter("id", id)
+        .getResultList();
+  }
+
+  @Override
   public void lockForErasure(String id) {
     em.createNativeQuery(
             "SELECT u.id FROM users u WHERE u.id = :id OR (u.enabled = true AND EXISTS"
@@ -144,7 +151,6 @@ class AdminUserPersistenceProviderImpl implements AdminUserPersistenceProvider {
   }
 
   @Override
-  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
   public void appendAuditOutcome(
       String actorId,
       String actorLabel,

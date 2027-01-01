@@ -27,9 +27,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Implements {@link AdminUserService}: the rules, then the audit line. */
+/**
+ * Implements {@link AdminUserService}: the rules, then the audit line. A refusal is thrown before
+ * any write and commits, so its audit line stays.
+ */
 @Service
-@Transactional
+@Transactional(noRollbackFor = {AdminActionRefusedException.class, UserNotFoundException.class})
 class AdminUserServiceImpl implements AdminUserService {
 
   private static final int MAX_PAGE_SIZE = 100;
@@ -211,7 +214,7 @@ class AdminUserServiceImpl implements AdminUserService {
         person.id(),
         () -> {
           // Held, so an erasure at the same moment cannot pass between the read and the audit line.
-          repository.lockForErasure(person.id());
+          repository.lock(person.id());
           return doExport(
               person, person.id(), () -> repository.recentAuditFor(person.id(), MAX_AUDIT));
         });
@@ -257,7 +260,7 @@ class AdminUserServiceImpl implements AdminUserService {
   /**
    * Runs an administration action and audits what did not happen as well as what did (ADR-085): a
    * refusal (the last administrator, one's own account, a wrong confirmation) is a {@code refused}
-   * line, an unknown account a {@code failed} one, each in its own transaction.
+   * line, an unknown account a {@code failed} one, both committed with the refusal.
    */
   private <T> T audited(
       AdminActor actor, String action, String id, java.util.function.Supplier<T> body) {

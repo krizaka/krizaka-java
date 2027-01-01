@@ -23,6 +23,9 @@ public interface AdminUserPersistenceProvider {
    */
   long countEnabledAdmins();
 
+  /** Locks the account alone until the end of the transaction. */
+  void lock(String id);
+
   /**
    * Locks the account and every enabled administrator until the end of the transaction, in one
    * order: what is read after it stays true, and two erasures at once cannot wait for each other.
@@ -44,8 +47,10 @@ public interface AdminUserPersistenceProvider {
       String actorId, String actorLabel, String action, String targetId, String detail);
 
   /**
-   * A line for an action that did not happen ({@code refused}, {@code failed}), written in its own
-   * transaction so it survives the rollback of the action it describes.
+   * A line for an action that did not happen ({@code refused}, {@code failed}), written in the
+   * transaction of the action: the caller commits on its refusals ({@code noRollbackFor}). A
+   * transaction of its own would need a second connection while the first holds its locks, and a
+   * few refusals at once would empty the pool.
    */
   void appendAuditOutcome(
       String actorId,

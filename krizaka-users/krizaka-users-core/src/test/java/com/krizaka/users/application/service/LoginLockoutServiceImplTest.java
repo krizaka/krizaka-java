@@ -29,6 +29,7 @@ class LoginLockoutServiceImplTest {
   static final class MemoryStore implements LockoutRepositoryPort {
     final Map<String, LockoutState> rows = new HashMap<>();
     LockoutPolicy policy = LockoutPolicy.defaults();
+    String changedBy = "";
 
     private static String key(LockoutScope s, String h) {
       return s + "|" + h;
@@ -67,6 +68,7 @@ class LoginLockoutServiceImplTest {
     @Override
     public void savePolicy(LockoutPolicy next, String updatedBy) {
       policy = next;
+      changedBy = updatedBy;
     }
   }
 
@@ -172,6 +174,8 @@ class LoginLockoutServiceImplTest {
     s.recordFailure("a@x.io", "198.51.100.7");
 
     assertThat(s.retryAfterSeconds("a@x.io", "198.51.100.7")).isBetween(299L, 300L);
+    // The id, never the e-mail: no erasure reaches this table.
+    assertThat(store.changedBy).isEqualTo("u-1");
     verify(audit)
         .appendAudit(
             ArgumentMatchers.eq("u-1"),

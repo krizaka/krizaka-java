@@ -61,6 +61,11 @@ class AdminUserRepositoryAdapter implements AdminUserRepositoryPort {
   }
 
   @Override
+  public void lock(String id) {
+    provider.lock(id);
+  }
+
+  @Override
   public void lockForErasure(String id) {
     provider.lockForErasure(id);
   }

@@ -18,6 +18,9 @@ public interface AdminUserRepositoryPort {
   /** Locks them until the end of the transaction, so a decision on the count stays true. */
   long countEnabledAdmins();
 
+  /** Locks the account alone until the end of the transaction. */
+  void lock(String id);
+
   /** Locks the account and the enabled administrators until the end of the transaction. */
   void lockForErasure(String id);
 
@@ -32,7 +35,7 @@ public interface AdminUserRepositoryPort {
 
   /**
    * An audit line for an action that did not happen: {@code outcome} is {@code refused} or {@code
-   * failed}.
+   * failed}. It joins the caller's transaction, which must commit on that refusal.
    */
   void appendAuditOutcome(
       String actorId,

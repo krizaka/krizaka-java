@@ -86,7 +86,7 @@ class LockoutPersistenceIT extends AbstractContainerIntegrationTest {
   void thePolicyIsSeededAndReplaceable() {
     assertThat(provider.settings()).isEqualTo(new LockoutSettingsRow(5, 25, 60, 900, 1800));
 
-    provider.saveSettings(new LockoutSettingsRow(3, 10, 30, 600, 900), "eric@example.test");
+    provider.saveSettings(new LockoutSettingsRow(3, 10, 30, 600, 900), "u-1");
 
     assertThat(provider.settings()).isEqualTo(new LockoutSettingsRow(3, 10, 30, 600, 900));
   }

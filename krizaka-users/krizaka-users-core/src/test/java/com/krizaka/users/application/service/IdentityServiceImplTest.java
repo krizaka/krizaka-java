@@ -538,7 +538,7 @@ class IdentityServiceImplTest {
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.NullSource
   @org.junit.jupiter.params.provider.ValueSource(
-      strings = {"", "   ", "a\nb", "a\u202Eb", "a\u2066b", "svc_mine", "SVC_x"})
+      strings = {"", "   ", "a\nb", "a\u202Eb", "a\u2066b", "a\u200Bb", "svc_mine", "SVC_x"})
   void correctName_refusesWhatIsNotAName(String name) {
     String id = USER_ID.toString();
     assertThrows(InvalidRequestException.class, () -> service.correctName(id, name));

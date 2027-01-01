@@ -6,6 +6,8 @@ import com.krizaka.users.infrastructure.config.JwtProperties;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Service;
 /** Package-private implementation of the session-token issuer (HS256, claims-enriched). */
 @Service
 class TokenServiceImpl implements TokenService {
+
+  private static final Logger logger = LoggerFactory.getLogger(TokenServiceImpl.class);
 
   /** The OpenID Connect claim of the moment the person signed in. */
   private static final String AUTH_TIME = "auth_time";
@@ -51,6 +55,7 @@ class TokenServiceImpl implements TokenService {
       Instant at = jwtDecoder.decode(token).getClaimAsInstant(AUTH_TIME);
       return at == null ? Instant.EPOCH : at;
     } catch (JwtException notASession) {
+      logger.debug("No sign-in time: the request was not authenticated by a session", notASession);
       return Instant.EPOCH;
     }
   }

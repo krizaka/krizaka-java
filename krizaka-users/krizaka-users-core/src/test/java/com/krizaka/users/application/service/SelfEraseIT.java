@@ -15,6 +15,7 @@ import com.krizaka.users.domain.ports.inbound.AdminUserService;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -40,6 +41,9 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
       "spring.flyway.enabled=false",
       "spring.jpa.hibernate.ddl-auto=none",
       "spring.datasource.hikari.schema=self_erase",
+      // The pool of the service (DataSourceConfig), with a short wait so a starved one fails fast.
+      "spring.datasource.hikari.maximum-pool-size=5",
+      "spring.datasource.hikari.connection-timeout=3000",
       "spring.autoconfigure.exclude=org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration"
     })
 class SelfEraseIT extends AbstractContainerIntegrationTest {
@@ -154,6 +158,30 @@ class SelfEraseIT extends AbstractContainerIntegrationTest {
             e -> assertThat(e.code()).isEqualTo("SERVICE_ACCOUNT_PROTECTED"));
 
     assertThat(rows("users")).isEqualTo(2);
+  }
+
+  @Test
+  void asManyRefusalsAtOnceAsTheServiceHasConnectionsAllAnswer() throws Exception {
+    user("p-1", "pat", "pat@example.test", "ROLE_USER");
+    int atOnce = 10;
+    var start = new CyclicBarrier(atOnce);
+    Callable<String> wrongEmail =
+        () -> {
+          start.await();
+          try {
+            service.eraseOwn(PAT, "other@example.test", Instant.now());
+            return "erased";
+          } catch (AdminActionRefusedException refused) {
+            return refused.code();
+          }
+        };
+    try (var clicks = Executors.newFixedThreadPool(atOnce)) {
+      for (var answer : clicks.invokeAll(Collections.nCopies(atOnce, wrongEmail))) {
+        assertThat(answer.get()).isEqualTo("CONFIRM_MISMATCH");
+      }
+    }
+    assertThat(rows("admin_audit WHERE detail = 'CONFIRM_MISMATCH' AND outcome = 'refused'"))
+        .isEqualTo(atOnce);
   }
 
   @Test

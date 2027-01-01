@@ -42,7 +42,7 @@ import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
       "krizaka.messaging.outbox.enabled=false",
       "krizaka.messaging.consumer.enabled=false",
       "spring.autoconfigure.exclude="
-          + "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration"
+          + "org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration"
     })
 class UserCredentialPersistenceIT extends AbstractContainerIntegrationTest {
 

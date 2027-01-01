@@ -62,7 +62,7 @@
         <!-- evt.user.* / evt.password.* publishers (identity event adapters). -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-amqp</artifactId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
         </dependency>
         <!-- Auth rate limiting (krizaka-users#17): token buckets per IP / account, bounded caches -->
         <dependency>

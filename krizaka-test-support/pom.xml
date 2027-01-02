@@ -116,6 +116,12 @@
             <artifactId>spring-web</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The fixtures of the layers hold SQL where it is refused. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- The fixtures of AuthzRulesTest wear @PreAuthorize. -->
         <dependency>
             <groupId>org.springframework.security</groupId>

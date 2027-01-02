@@ -1,5 +1,6 @@
 package com.krizaka.users.client.architecture;
 
+import com.krizaka.test.architecture.Layers;
 import com.krizaka.test.architecture.StandardArchitectureTest;
 
 /** The Krizaka standard for {@code krizaka-users-client}; its own rules are beside it. */
@@ -17,5 +18,10 @@ class ArchitectureTest extends StandardArchitectureTest {
   @Override
   protected String artifact() {
     return "krizaka-users-client";
+  }
+
+  @Override
+  protected Layers layers() {
+    return Layers.none("an HTTP client, no business of its own");
   }
 }

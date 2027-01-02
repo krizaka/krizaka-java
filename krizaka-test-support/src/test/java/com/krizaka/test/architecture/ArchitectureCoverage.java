@@ -13,6 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * What the repository's modules do with the ArchUnit standard, read from the files: which module
@@ -23,6 +25,7 @@ final class ArchitectureCoverage {
 
   private static final Set<String> SKIPPED_FOLDERS =
       Set.of("site", "node_modules", "target", ".git", "worktrees");
+  private static final Pattern LAYERS_SAID = Pattern.compile("Layers\\.(usual|none)\\(");
   private static final String MAIN_SOURCES = "/src/main/java/";
 
   private ArchitectureCoverage() {}
@@ -44,14 +47,9 @@ final class ArchitectureCoverage {
    * StandardArchitectureTest}. Another test that runs the standard on a fixture judges no module.
    */
   static boolean callsTheStandard(Path root, String module) {
-    Path tests = root.resolve(module).resolve("src/test/java");
-    return Files.isDirectory(tests)
-        && files(tests, path -> path.endsWith("ArchitectureTest.java")).stream()
-            .map(ArchitectureCoverage::read)
-            .anyMatch(
-                source ->
-                    source.contains("KrizakaArchitecture.assertStandard(")
-                        || source.contains("extends StandardArchitectureTest"));
+    String source = architectureTest(root, module);
+    return source.contains("KrizakaArchitecture.assertStandard(")
+        || source.contains("extends StandardArchitectureTest");
   }
 
   /** The modules with production Java that neither call the standard nor are exempt. */
@@ -63,6 +61,26 @@ final class ArchitectureCoverage {
       }
     }
     return missing;
+  }
+
+  /** The modules that call the standard without giving their layers, nor why they have none. */
+  static Set<String> layersUnsaid(Path root, Set<String> exempt) {
+    Set<String> unsaid = new TreeSet<>();
+    for (String module : modulesWithProductionJava(root)) {
+      if (!exempt.contains(module) && !LAYERS_SAID.matcher(architectureTest(root, module)).find()) {
+        unsaid.add(module);
+      }
+    }
+    return unsaid;
+  }
+
+  private static String architectureTest(Path root, String module) {
+    Path tests = root.resolve(module).resolve("src/test/java");
+    return Files.isDirectory(tests)
+        ? files(tests, path -> path.endsWith("ArchitectureTest.java")).stream()
+            .map(ArchitectureCoverage::read)
+            .collect(Collectors.joining())
+        : "";
   }
 
   /** The violation lines recorded in every {@code archunit_store} folder under {@code root}. */

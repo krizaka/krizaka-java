@@ -7,6 +7,7 @@ import com.krizaka.test.architecture.KrizakaArchitecture.Rule;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ class StandardRulesSpeakTest {
           case MAX_TOP_LEVEL_CLASSES_PER_PACKAGE -> "standard.breaks.crowded";
           case NO_LOCAL_COPY_OF_LIBRARY_TYPE -> "standard.breaks.copy";
           case NO_BYPASS_OF_FACADE -> "standard.breaks.bypass";
+          case LAYERS -> "layers.bad";
         };
   }
 
@@ -54,7 +56,10 @@ class StandardRulesSpeakTest {
                     () -> {
                       String module = brokenBy(rule);
                       JavaClasses broken = classes(module);
-                      assertThatThrownBy(() -> KrizakaArchitecture.assertStandard(broken, module))
+                      assertThatThrownBy(
+                              () ->
+                                  KrizakaArchitecture.assertStandard(
+                                      broken, module, Layers.usual(), Map.of()))
                           .hasMessageContaining("[" + rule + "]");
                     }));
   }

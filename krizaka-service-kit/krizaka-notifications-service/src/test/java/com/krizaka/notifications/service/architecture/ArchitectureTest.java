@@ -1,5 +1,7 @@
 package com.krizaka.notifications.service.architecture;
 
+import com.krizaka.test.architecture.Layers;
+import com.krizaka.test.architecture.Layers.Layer;
 import com.krizaka.test.architecture.StandardArchitectureTest;
 
 class ArchitectureTest extends StandardArchitectureTest {
@@ -20,5 +22,11 @@ class ArchitectureTest extends StandardArchitectureTest {
   @Override
   protected String artifact() {
     return "krizaka-notifications-service";
+  }
+
+  @Override
+  protected Layers layers() {
+    return Layers.usual()
+        .without("it listens to a queue and stores nothing", Layer.PERSISTENCE, Layer.ENTRY);
   }
 }

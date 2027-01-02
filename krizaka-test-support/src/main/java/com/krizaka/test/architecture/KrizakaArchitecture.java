@@ -32,9 +32,14 @@ import java.util.regex.Pattern;
  * {@code @NullMarked}, the environment read in a {@code config} package or a configuration class
  * only, no local copy of a krizaka-java type and no bypass of its facades ({@link ReuseRules});
  * and, on the module's test classes, no test server bound to every interface ({@link
- * CodeRules#testServersBindToLoopbackRule}, never frozen). A module with layers also calls {@link
- * ArchitectureRules#assertLayers}; a module with its own rules adds them beside this call, never in
- * place of it.
+ * CodeRules#testServersBindToLoopbackRule}, never frozen). A module with its own rules adds them
+ * beside this call, never in place of it.
+ *
+ * <p><b>The layers.</b> A module gives its {@link Layers}, or says why it has none, and {@link
+ * Rule#LAYERS} holds them: {@code assertStandard(CLASSES, MODULE, Layers.usual(), Map.of())} or
+ * {@code Layers.none("a library of wire records")}. A call without them checks no layer, so that a
+ * repository adopts this version before it declares its own; in krizaka-java {@code
+ * ArchitectureCoverageTest} refuses a module that says nothing.
  *
  * <p><b>Freezing existing debt.</b> A module that cannot pass a rule yet freezes it, with the issue
  * that will remove the debt, through {@link #assertStandard(JavaClasses, String, Map)}:
@@ -75,7 +80,8 @@ public final class KrizakaArchitecture {
     EVERY_PACKAGE_NULL_MARKED,
     NO_ENVIRONMENT_OUTSIDE_CONFIG,
     NO_LOCAL_COPY_OF_LIBRARY_TYPE,
-    NO_BYPASS_OF_FACADE
+    NO_BYPASS_OF_FACADE,
+    LAYERS
   }
 
   private KrizakaArchitecture() {}
@@ -104,6 +110,22 @@ public final class KrizakaArchitecture {
    */
   public static void assertStandard(
       JavaClasses classes, String modulePackage, Map<Rule, String> frozenDebt) {
+    assertStandard(classes, modulePackage, Layers.undeclared(), frozenDebt);
+  }
+
+  /**
+   * The standard with the module's layers, with the listed rules frozen.
+   *
+   * @param classes the module's imported production classes
+   * @param modulePackage the module's base package
+   * @param layers where the module's layers are, or why it has none
+   * @param frozenDebt the rules to freeze, each with the issue that will remove its debt
+   * @throws IllegalArgumentException when a frozen rule names no issue
+   * @throws AssertionError listing every violated rule; a layer whose place matches no class is
+   *     never frozen
+   */
+  public static void assertStandard(
+      JavaClasses classes, String modulePackage, Layers layers, Map<Rule, String> frozenDebt) {
     frozenDebt.forEach(
         (rule, issue) -> {
           if (!ISSUE.matcher(issue).matches()) {
@@ -114,7 +136,10 @@ public final class KrizakaArchitecture {
     requireProductionClasses(classes, modulePackage, "");
     List<String> failures = new ArrayList<>();
     List<AssertionError> causes = new ArrayList<>();
-    standardRules(modulePackage)
+    layers
+        .unmatched(classes, modulePackage)
+        .ifPresent(missing -> failures.add("[" + Rule.LAYERS + "] " + missing));
+    standardRules(modulePackage, layers)
         .forEach(
             (rule, archRule) -> {
               try {
@@ -167,12 +192,23 @@ public final class KrizakaArchitecture {
   }
 
   /**
-   * The rules of the standard for a module.
+   * The rules of the standard for a module that gives no layers: all but {@link Rule#LAYERS}.
    *
    * @param modulePackage the module's base package
    * @return the rules, in a stable order
    */
   public static Map<Rule, ArchRule> standardRules(String modulePackage) {
+    return standardRules(modulePackage, Layers.undeclared());
+  }
+
+  /**
+   * The rules of the standard for a module.
+   *
+   * @param modulePackage the module's base package
+   * @param layers where the module's layers are, or why it has none
+   * @return the rules, in a stable order
+   */
+  public static Map<Rule, ArchRule> standardRules(String modulePackage, Layers layers) {
     Map<Rule, ArchRule> strict = new EnumMap<>(Rule.class);
     strict.put(Rule.NO_PACKAGE_CYCLES, ArchitectureRules.noPackageCyclesRule(modulePackage));
     strict.put(
@@ -196,6 +232,7 @@ public final class KrizakaArchitecture {
     strict.put(
         Rule.NO_LOCAL_COPY_OF_LIBRARY_TYPE, ReuseRules.noLocalCopyOfLibraryTypeRule(modulePackage));
     strict.put(Rule.NO_BYPASS_OF_FACADE, ReuseRules.noBypassOfFacadeRule(modulePackage));
+    layers.rule(modulePackage).ifPresent(rule -> strict.put(Rule.LAYERS, rule));
     // a library of records and interfaces has no field to check: an empty subject set is a pass
     // here, the module that imported nothing at all is refused by requireProductionClasses
     Map<Rule, ArchRule> rules = new EnumMap<>(Rule.class);

@@ -19,6 +19,9 @@ import org.junit.jupiter.api.io.TempDir;
 class ArchitectureCoverageTest {
 
   private static final String DATA = "/archunit-coverage.properties";
+  static final String LAYERS_UNSAID =
+      "modules whose ArchitectureTest says nothing of its layers: give Layers.usual(), or"
+          + " Layers.none(\"the reason it has none\")";
   private static final String EXEMPT_PREFIX = "exempt.";
 
   @TempDir Path root;
@@ -104,8 +107,7 @@ class ArchitectureCoverageTest {
     return data;
   }
 
-  @Test
-  void everyModuleOfTheRepositoryCallsTheStandardOrIsNamedWithItsReason() throws IOException {
+  private static Set<String> exempt() throws IOException {
     Properties data = data();
     Set<String> exempt = new HashSet<>();
     for (String key : data.stringPropertyNames()) {
@@ -114,6 +116,27 @@ class ArchitectureCoverageTest {
         exempt.add(key.substring(EXEMPT_PREFIX.length()));
       }
     }
+    return exempt;
+  }
+
+  @Test
+  void aModuleThatOnlyImportsTheLayersSaysNothing() throws IOException {
+    file("a/src/main/java/com/x/A.java", "class A {}");
+    file("a/src/test/java/com/x/ArchitectureTest.java", "import com.x.Layers.Layer; /* Layers. */");
+
+    assertThat(ArchitectureCoverage.layersUnsaid(root, Set.of())).containsExactly("a");
+  }
+
+  @Test
+  void everyModuleOfTheRepositorySaysItsLayersOrWhyNot() throws IOException {
+    assertThat(ArchitectureCoverage.layersUnsaid(repositoryRoot(), exempt()))
+        .as(LAYERS_UNSAID)
+        .isEmpty();
+  }
+
+  @Test
+  void everyModuleOfTheRepositoryCallsTheStandardOrIsNamedWithItsReason() throws IOException {
+    Set<String> exempt = exempt();
 
     assertThat(ArchitectureCoverage.uncovered(repositoryRoot(), exempt))
         .as(

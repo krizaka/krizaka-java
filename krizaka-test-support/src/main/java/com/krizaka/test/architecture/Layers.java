@@ -173,7 +173,7 @@ public final class Layers {
                 .filter(place -> classes.stream().noneMatch(c -> in(place, modulePackage, c)))
                 .toList();
         // one usual name is enough; each declared place must match
-        if (declared.containsKey(layer) ? !silent.isEmpty() : silent.size() == places.size()) {
+        if (declared.containsKey(layer) ? !silent.isEmpty() : (silent.size() == places.size())) {
           missing.add(layer + " " + String.join(", ", silent));
         }
       }
@@ -305,6 +305,6 @@ public final class Layers {
   }
 
   private static PackageMatcher matcher(String place, String modulePackage) {
-    return PackageMatcher.of(place.startsWith("..") ? modulePackage + place : place);
+    return PackageMatcher.of(place.startsWith("..") ? (modulePackage + place) : place);
   }
 }

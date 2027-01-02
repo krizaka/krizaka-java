@@ -120,6 +120,14 @@ class ArchitectureCoverageTest {
   }
 
   @Test
+  void aModuleThatOnlyImportsTheLayersSaysNothing() throws IOException {
+    file("a/src/main/java/com/x/A.java", "class A {}");
+    file("a/src/test/java/com/x/ArchitectureTest.java", "import com.x.Layers.Layer; /* Layers. */");
+
+    assertThat(ArchitectureCoverage.layersUnsaid(root, Set.of())).containsExactly("a");
+  }
+
+  @Test
   void everyModuleOfTheRepositorySaysItsLayersOrWhyNot() throws IOException {
     assertThat(ArchitectureCoverage.layersUnsaid(repositoryRoot(), exempt()))
         .as(LAYERS_UNSAID)

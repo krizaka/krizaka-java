@@ -34,8 +34,8 @@ import java.util.stream.Stream;
  *
  * <p>A place is an ArchUnit package pattern; one that starts with {@code ..} is read under the
  * module's base package. In a place of {@link Layer#ADAPTERS}, {@code (*)} is the folder that names
- * one adapter. A package in two places belongs to the last {@link Layer} that has it: {@code
- * domain.ports} holds ports, {@code adapter.rest} is an entry.
+ * one adapter; a place without it is one adapter. A package in two places belongs to the last
+ * {@link Layer} that has it: {@code domain.ports} holds ports, {@code adapter.rest} is an entry.
  *
  * <p>A place that matches no class fails, since a rule that reads nothing protects nothing; {@link
  * #without} says why a layer is empty, and keeps watch on its place.
@@ -233,35 +233,55 @@ public final class Layers {
     return new ArchCondition<>("reach inside another adapter") {
       @Override
       public void check(JavaClass item, ConditionEvents events) {
-        String own = adapterOf(item, modulePackage).orElse("");
-        DescribedPredicate<JavaClass> persistence = in(modulePackage, Layer.PERSISTENCE);
-        boolean stores = persistence.test(item);
+        Optional<Adapter> own = adapterOf(item, modulePackage);
         for (Dependency dependency : item.getDirectDependenciesFromSelf()) {
-          String target = dependency.getTargetClass().getPackageName();
-          adapterOf(dependency.getTargetClass(), modulePackage)
-              .filter(other -> !other.equals(own) && !target.equals(other))
-              .filter(other -> !(stores && persistence.test(dependency.getTargetClass())))
-              .ifPresent(
-                  other ->
-                      events.add(
-                          SimpleConditionEvent.satisfied(item, dependency.getDescription())));
+          Optional<Adapter> other = adapterOf(dependency.getTargetClass(), modulePackage);
+          if (other.filter(Adapter::inside).isPresent()
+              && !own.map(Adapter::name).equals(other.map(Adapter::name))) {
+            events.add(SimpleConditionEvent.satisfied(item, dependency.getDescription()));
+          }
         }
       }
     };
   }
 
-  /** The package of the adapter a class belongs to: its place up to the folder {@code (*)}. */
-  private Optional<String> adapterOf(JavaClass type, String modulePackage) {
-    String name = type.getPackageName();
-    for (String place : places(Layer.ADAPTERS)) {
-      Optional<PackageMatcher.Result> match = matcher(place, modulePackage).match(name);
-      if (match.isPresent() && match.get().getNumberOfGroups() > 0) {
-        String folder = "." + match.get().getGroup(1);
-        int end = (name + ".").indexOf(folder + ".", modulePackage.length()) + folder.length();
-        return Optional.of(name.substring(0, end));
+  /**
+   * The adapter a class belongs to.
+   *
+   * @param name its root package; the persistence is one adapter, wherever its places are
+   * @param inside whether the class lies under that root, not in it
+   */
+  private record Adapter(String name, boolean inside) {}
+
+  private Optional<Adapter> adapterOf(JavaClass type, String modulePackage) {
+    Optional<Layer> layer =
+        layerOf(type, modulePackage)
+            .filter(found -> found == Layer.ADAPTERS || found == Layer.PERSISTENCE);
+    if (layer.isEmpty()) {
+      return Optional.empty();
+    }
+    String own = type.getPackageName();
+    String root =
+        places(layer.get()).stream()
+            .filter(place -> in(place, modulePackage, type))
+            .findFirst()
+            .map(place -> root(place, modulePackage, own))
+            .orElse(own);
+    String name = layer.get() == Layer.PERSISTENCE ? Layer.PERSISTENCE.name() : root;
+    return Optional.of(new Adapter(name, !root.equals(own)));
+  }
+
+  /** The shortest package above {@code own} that the place names, its last {@code ..} apart. */
+  private static String root(String place, String modulePackage, String own) {
+    PackageMatcher named =
+        matcher(
+            place.endsWith("..") ? place.substring(0, place.length() - 2) : place, modulePackage);
+    for (int dot = own.indexOf('.'); dot > 0; dot = own.indexOf('.', dot + 1)) {
+      if (named.matches(own.substring(0, dot))) {
+        return own.substring(0, dot);
       }
     }
-    return Optional.empty();
+    return own;
   }
 
   private DescribedPredicate<JavaClass> in(String modulePackage, Layer... layers) {

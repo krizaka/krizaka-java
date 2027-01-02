@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -24,6 +25,7 @@ final class ArchitectureCoverage {
 
   private static final Set<String> SKIPPED_FOLDERS =
       Set.of("site", "node_modules", "target", ".git", "worktrees");
+  private static final Pattern LAYERS_SAID = Pattern.compile("Layers\\.(usual|none)\\(");
   private static final String MAIN_SOURCES = "/src/main/java/";
 
   private ArchitectureCoverage() {}
@@ -65,7 +67,7 @@ final class ArchitectureCoverage {
   static Set<String> layersUnsaid(Path root, Set<String> exempt) {
     Set<String> unsaid = new TreeSet<>();
     for (String module : modulesWithProductionJava(root)) {
-      if (!exempt.contains(module) && !architectureTest(root, module).contains("Layers.")) {
+      if (!exempt.contains(module) && !LAYERS_SAID.matcher(architectureTest(root, module)).find()) {
         unsaid.add(module);
       }
     }

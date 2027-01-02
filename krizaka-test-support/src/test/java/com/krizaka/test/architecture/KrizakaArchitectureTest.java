@@ -94,6 +94,39 @@ class KrizakaArchitectureTest {
     assertThatCode(() -> layers(LAYERED, twoPlaces)).doesNotThrowAnyException();
   }
 
+  private static String brokenInMail(String... adapters) {
+    String module = "com.krizaka.test.architecture.fixture.layers.mail";
+    Layers layers =
+        Layers.usual()
+            .at(Layer.PERSISTENCE, "..jpa..")
+            .at(Layer.ADAPTERS, adapters)
+            .without("not here", Layer.DOMAIN, Layer.APPLICATION, Layer.PORTS, Layer.ENTRY);
+    JavaClasses classes = new ClassFileImporter().importPackages(module);
+    return KrizakaArchitecture.standardRules(module, layers)
+        .get(Rule.LAYERS)
+        .evaluate(classes)
+        .getFailureReport()
+        .toString();
+  }
+
+  @Test
+  void theInsideOfThePersistenceIsItsOwnWhereverItIs() {
+    assertThat(brokenInMail("..infrastructure.adapter.(*)..")).contains("RowReader");
+  }
+
+  @Test
+  void anAdapterPlaceWithoutAFolderNameIsOneAdapter() {
+    assertThat(brokenInMail("..infrastructure.adapter.(*)..", "..outbound.."))
+        .contains("PushClient");
+    assertThat(brokenInMail("..infrastructure.adapter.mail..", "..outbound.push.."))
+        .contains("PushClient");
+  }
+
+  @Test
+  void anAdapterIsFoundByItsPlaceNotByAFolderOfTheSameNameAboveIt() {
+    assertThat(brokenInMail("..infrastructure.adapter.(*)..")).doesNotContain("SmsClient");
+  }
+
   @Test
   void anApplicationServiceWithSqlIsRefused() {
     assertThatThrownBy(() -> layers(UNLAYERED, Layers.usual()))

@@ -16,6 +16,6 @@ class ArchitectureTest extends StandardArchitectureTest {
 
   @Override
   protected Layers layers() {
-    return Layers.none("a library by feature: model, store, web");
+    return Layers.none("a small library by feature: its routes read its store");
   }
 }

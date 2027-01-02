@@ -1,5 +1,7 @@
 package com.krizaka.billing.architecture;
 
+import com.krizaka.test.architecture.Layers;
+import com.krizaka.test.architecture.Layers.Layer;
 import com.krizaka.test.architecture.StandardArchitectureTest;
 
 /** The Krizaka standard for {@code krizaka-billing-api}; its siblings share the base package. */
@@ -17,5 +19,16 @@ class ArchitectureTest extends StandardArchitectureTest {
   @Override
   protected String artifact() {
     return "krizaka-billing-api";
+  }
+
+  @Override
+  protected Layers layers() {
+    return Layers.usual()
+        .without(
+            "the contract only: the service holds the rest",
+            Layer.APPLICATION,
+            Layer.ADAPTERS,
+            Layer.PERSISTENCE,
+            Layer.ENTRY);
   }
 }

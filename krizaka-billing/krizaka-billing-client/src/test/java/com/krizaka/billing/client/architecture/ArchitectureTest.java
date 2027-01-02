@@ -2,7 +2,9 @@ package com.krizaka.billing.client.architecture;
 
 import com.krizaka.test.architecture.CodeRules;
 import com.krizaka.test.architecture.KrizakaArchitecture;
+import com.krizaka.test.architecture.Layers;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +24,11 @@ class ArchitectureTest {
 
   @Test
   void theStandardArchitecture() {
-    KrizakaArchitecture.assertStandard(classes, MODULE);
+    KrizakaArchitecture.assertStandard(
+        classes,
+        MODULE,
+        Layers.none("an HTTP client by feature, no business of its own"),
+        Map.of());
   }
 
   @Test

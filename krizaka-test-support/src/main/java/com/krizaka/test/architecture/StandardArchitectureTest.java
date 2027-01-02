@@ -17,6 +17,11 @@ import org.junit.jupiter.api.Test;
  *   ArchitectureTest() {
  *     super("com.krizaka.web", "EVERY_PACKAGE_NULL_MARKED", "krizaka-internal#3261");
  *   }
+ *
+ *   @Override
+ *   protected Layers layers() {
+ *     return Layers.none("a library other modules plug into their web layer");
+ *   }
  * }
  * }</pre>
  *
@@ -59,6 +64,15 @@ public abstract class StandardArchitectureTest {
     return "";
   }
 
+  /**
+   * Where the module's layers are, or why it has none. Not overridden: no layer is checked.
+   *
+   * @return the layers, e.g. {@code Layers.usual()}
+   */
+  protected Layers layers() {
+    return Layers.undeclared();
+  }
+
   @Test
   void theStandardArchitecture() {
     JavaClasses classes =
@@ -67,6 +81,6 @@ public abstract class StandardArchitectureTest {
             .withImportOption(location -> location.contains(artifact()))
             .importPackages(modulePackage);
     KrizakaArchitecture.requireProductionClasses(classes, modulePackage, artifact());
-    KrizakaArchitecture.assertStandard(classes, modulePackage, frozenDebt);
+    KrizakaArchitecture.assertStandard(classes, modulePackage, layers(), frozenDebt);
   }
 }

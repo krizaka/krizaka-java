@@ -1,5 +1,6 @@
 package com.krizaka.users.architecture;
 
+import com.krizaka.test.architecture.Layers;
 import com.krizaka.test.architecture.StandardArchitectureTest;
 
 /** The Krizaka standard for {@code krizaka-users-core}; its own rules are beside it. */
@@ -19,5 +20,10 @@ class ArchitectureTest extends StandardArchitectureTest {
   @Override
   protected String artifact() {
     return "krizaka-users-core";
+  }
+
+  @Override
+  protected Layers layers() {
+    return Layers.usual();
   }
 }

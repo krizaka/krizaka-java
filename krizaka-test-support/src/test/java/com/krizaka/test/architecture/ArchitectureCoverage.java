@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * What the repository's modules do with the ArchUnit standard, read from the files: which module
@@ -44,14 +45,9 @@ final class ArchitectureCoverage {
    * StandardArchitectureTest}. Another test that runs the standard on a fixture judges no module.
    */
   static boolean callsTheStandard(Path root, String module) {
-    Path tests = root.resolve(module).resolve("src/test/java");
-    return Files.isDirectory(tests)
-        && files(tests, path -> path.endsWith("ArchitectureTest.java")).stream()
-            .map(ArchitectureCoverage::read)
-            .anyMatch(
-                source ->
-                    source.contains("KrizakaArchitecture.assertStandard(")
-                        || source.contains("extends StandardArchitectureTest"));
+    String source = architectureTest(root, module);
+    return source.contains("KrizakaArchitecture.assertStandard(")
+        || source.contains("extends StandardArchitectureTest");
   }
 
   /** The modules with production Java that neither call the standard nor are exempt. */
@@ -63,6 +59,26 @@ final class ArchitectureCoverage {
       }
     }
     return missing;
+  }
+
+  /** The modules that call the standard without giving their layers, nor why they have none. */
+  static Set<String> layersUnsaid(Path root, Set<String> exempt) {
+    Set<String> unsaid = new TreeSet<>();
+    for (String module : modulesWithProductionJava(root)) {
+      if (!exempt.contains(module) && !architectureTest(root, module).contains("Layers.")) {
+        unsaid.add(module);
+      }
+    }
+    return unsaid;
+  }
+
+  private static String architectureTest(Path root, String module) {
+    Path tests = root.resolve(module).resolve("src/test/java");
+    return Files.isDirectory(tests)
+        ? files(tests, path -> path.endsWith("ArchitectureTest.java")).stream()
+            .map(ArchitectureCoverage::read)
+            .collect(Collectors.joining())
+        : "";
   }
 
   /** The violation lines recorded in every {@code archunit_store} folder under {@code root}. */

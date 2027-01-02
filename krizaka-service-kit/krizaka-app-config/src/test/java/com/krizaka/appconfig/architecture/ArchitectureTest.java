@@ -1,5 +1,6 @@
 package com.krizaka.appconfig.architecture;
 
+import com.krizaka.test.architecture.Layers;
 import com.krizaka.test.architecture.StandardArchitectureTest;
 
 class ArchitectureTest extends StandardArchitectureTest {
@@ -11,5 +12,10 @@ class ArchitectureTest extends StandardArchitectureTest {
         "krizaka-internal#3253",
         "EVERY_PACKAGE_NULL_MARKED",
         "krizaka-internal#3253");
+  }
+
+  @Override
+  protected Layers layers() {
+    return Layers.none("a library by feature: model, store, web");
   }
 }

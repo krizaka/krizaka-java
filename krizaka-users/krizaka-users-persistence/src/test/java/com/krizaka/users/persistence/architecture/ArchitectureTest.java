@@ -1,5 +1,7 @@
 package com.krizaka.users.persistence.architecture;
 
+import com.krizaka.test.architecture.Layers;
+import com.krizaka.test.architecture.Layers.Layer;
 import com.krizaka.test.architecture.StandardArchitectureTest;
 
 /** The Krizaka standard for {@code krizaka-users-persistence}; its own rules are beside it. */
@@ -19,5 +21,13 @@ class ArchitectureTest extends StandardArchitectureTest {
   @Override
   protected String artifact() {
     return "krizaka-users-persistence";
+  }
+
+  @Override
+  protected Layers layers() {
+    return Layers.usual()
+        .at(Layer.PERSISTENCE, "..application.service..", "..infrastructure.adapter.persistence..")
+        .without("its services implement the persistence ports with JPA", Layer.APPLICATION)
+        .without("krizaka-users-core answers the requests", Layer.ENTRY);
   }
 }

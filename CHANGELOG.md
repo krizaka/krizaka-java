@@ -5,6 +5,13 @@ Versions follow [Semantic Versioning](https://semver.org/) per repository; the B
 [release-please](https://github.com/googleapis/release-please) from the Conventional Commits merged on `main`; the
 hand-written history is under *Before release-please*.
 
+## [0.21.0](https://github.com/krizaka/krizaka-java/compare/v0.20.0...v0.21.0) (2027-01-02)
+
+
+### Features
+
+* **archunit:** the standard every module calls also holds its layers ([#413](https://github.com/krizaka/krizaka-java/issues/413)) ([96ded05](https://github.com/krizaka/krizaka-java/commit/96ded05a433461ba620735a6226f2dfc3b06f0fd))
+
 ## [0.20.0](https://github.com/krizaka/krizaka-java/compare/v0.19.8...v0.20.0) (2027-01-01)
 
 

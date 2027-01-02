@@ -39,9 +39,9 @@
         <japicmp.breakBuildOnBinaryIncompatibleModifications>false</japicmp.breakBuildOnBinaryIncompatibleModifications>
         <!-- Security overrides of the Spring Boot BOM (Dependabot alerts): the patched releases of the libraries whose
              Boot-managed version is vulnerable. Drop each one when krizaka-parent / Spring Boot manages a fixed version. -->
-        <krizaka.security.jackson3.version>3.3.0</krizaka.security.jackson3.version>
-        <krizaka.security.jackson2.version>2.23.0</krizaka.security.jackson2.version>
-        <krizaka.security.amqp-client.version>5.38.0</krizaka.security.amqp-client.version>
+        <krizaka.security.jackson3.version>3.3.1</krizaka.security.jackson3.version>
+        <krizaka.security.jackson2.version>2.23.1</krizaka.security.jackson2.version>
+        <krizaka.security.amqp-client.version>5.39.0</krizaka.security.amqp-client.version>
         <archunit.version>1.5.1</archunit.version>
         <!-- What is published: the libraries, never a runnable service. A *-service module
              sets maven.deploy.skip (the services ship as Docker images, built from source); every
